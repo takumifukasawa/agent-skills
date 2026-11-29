@@ -14,6 +14,7 @@ A collection of Claude Code skills (Agent Skills), distributed as a plugin marke
 /plugin install gamedev@takumifukasawa-agent-skills
 /plugin install blog@takumifukasawa-agent-skills
 /plugin install security@takumifukasawa-agent-skills
+/plugin install testing@takumifukasawa-agent-skills
 ```
 
 Install only the categories you want, then run `/reload-plugins` (or start a new session). Plugin skills are namespaced (`/gamedev:mobile-audio-render`) and still trigger from their `description`.
@@ -33,7 +34,7 @@ If you registered this marketplace under its old name `takumi-agent-skills`, rem
 
 ```bash
 git clone https://github.com/takumifukasawa/agent-skills ~/dev/agent-skills
-cd ~/dev/agent-skills && ./install.sh            # links every skill flat into ~/.claude/skills/
+cd ~/dev/agent-skills && ./install.sh            # links every skill flat into $CLAUDE_CONFIG_DIR/skills/ (else ~/.claude/skills/)
 DEST="/path/one /path/two" ./install.sh          # link into multiple destinations (e.g. a second profile)
 ```
 
@@ -42,7 +43,7 @@ Re-run `./install.sh` after adding a new skill. To avoid typing `DEST=...` every
 A single skill can be copied without cloning (re-run to update; note the category in the path):
 
 ```bash
-npx degit takumifukasawa/agent-skills/meta/skill-creator ~/.claude/skills/skill-creator
+npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/skill-creator"
 ```
 
 **Windows (native PowerShell, no WSL):** use `install.ps1`.
@@ -70,6 +71,8 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [double-check](./meta/double-check/SKILL.md) | Independently re-derive (検算) a plan or implementation to confirm it is correct |
 | [context-catchup](./meta/context-catchup/SKILL.md) | At session start, read docs, memory and VCS state into a "where are we" briefing (repos without agent-harness) |
 | [context-handoff](./meta/context-handoff/SKILL.md) | Before ending a session, bring docs and memory up to date and leave a resume point (repos without agent-harness) |
+| [agent-switch-handoff](./meta/agent-switch-handoff/SKILL.md) | Hand work to another agent or machine (Claude Code ↔ Codex) with one paste-ready brief, and check a received brief against the repo before resuming |
+| [sync-branches-from-main](./meta/sync-branches-from-main/SKILL.md) | Merge main into every parallel feature branch (git worktrees) one at a time and report one table; never pushes or deletes |
 | [task-eta](./meta/task-eta/SKILL.md) | Check progress and estimate time remaining on a background Claude Code task |
 | [orchestrator-model-split](./meta/orchestrator-model-split/SKILL.md) | Split models between the orchestrator and subagents (`CLAUDE_CODE_SUBAGENT_MODEL`) and know where the default does not apply |
 
@@ -96,6 +99,12 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [mobile-audio-render](./gamedev/mobile-audio-render/SKILL.md) | Find and fix Web Audio crackle/pops on real phones (Android Chrome) and heavy three.js rendering, with on-device audio tracing over USB |
 | [verify-in-unity](./gamedev/verify-in-unity/SKILL.md) | Self-verify a change inside the Unity Editor via Unity MCP: compile check, play mode, driving the UI, logs/asserts/screenshots, restore |
 
+### testing
+
+| Skill | Description |
+|---|---|
+| [flaky-test-triage](./testing/flaky-test-triage/SKILL.md) | Reproduce under load and fix tests that only fail in the full run, in git hooks or in CI, instead of raising time-outs or skipping |
+
 ### security
 
 | Skill | Description |
@@ -115,10 +124,11 @@ agent-skills/
 │       └── README.ja.md              # Japanese explanation for people
 ├── blog/
 ├── gamedev/
+├── testing/
 └── security/
 ```
 
-Categories are for organizing this repo only. `install.sh` links skills **flat** into `~/.claude/skills/` by their directory name, so the frontmatter `name` matches the skill's own folder name — no category prefix.
+Categories are for organizing this repo only. `install.sh` links skills **flat** into `<config dir>/skills/` (`$CLAUDE_CONFIG_DIR`, else `~/.claude`; `DEST` for other profiles) by their directory name, so the frontmatter `name` matches the skill's own folder name — no category prefix.
 
 ### Languages
 

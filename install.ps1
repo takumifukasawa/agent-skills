@@ -1,6 +1,7 @@
 #!/usr/bin/env pwsh
 <#
-Copies every skill in this repo into %USERPROFILE%\.claude\skills\ (or one or
+Copies every skill in this repo into %CLAUDE_CONFIG_DIR%\skills\, else
+%USERPROFILE%\.claude\skills\ (or one or
 more -Dest paths), so they are available in all of your Claude Code sessions
 on this machine.
 
@@ -19,7 +20,7 @@ admin rights nor Developer Mode, and work across drives (repo on D:, skills on
 C:). It falls back to a symlink and then to a copy if a junction can't be made.
 
 Usage:
-  ./install.ps1                              # copy into %USERPROFILE%\.claude\skills\
+  ./install.ps1                              # copy into %CLAUDE_CONFIG_DIR% or %USERPROFILE%\.claude, \skills\
   ./install.ps1 -Dest 'C:\some\path'         # copy into a custom destination
   ./install.ps1 -Dest 'C:\one','C:\two'      # copy into multiple destinations
   ./install.ps1 -Link                        # link instead of copy (see above)
@@ -49,7 +50,8 @@ if (-not $PSBoundParameters.ContainsKey('Dest')) {
     }
 }
 if (-not $Dest) {
-    $Dest = @(Join-Path $env:USERPROFILE ".claude\skills")
+    $configDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE ".claude" }
+    $Dest = @(Join-Path $configDir "skills")
 }
 
 foreach ($d in $Dest) {

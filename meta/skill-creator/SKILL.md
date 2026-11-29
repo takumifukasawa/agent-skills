@@ -10,7 +10,7 @@ Interactively generate and validate a new skill that follows the conventions of 
 ## Repository layout (background)
 
 - Skills live under a category folder as `<category>/<skill-name>/SKILL.md` (e.g. `meta/skill-creator/`). This repo is a *distribution source*.
-- Categories are for organizing the repo only. `install.sh` links skills **flat** into `~/.claude/skills/` by their own folder name, so the frontmatter `name` matches the skill's directory basename — no category prefix.
+- Categories are for organizing the repo only. `install.sh` links skills **flat** into `<config dir>/skills/` (`$CLAUDE_CONFIG_DIR`, else `~/.claude`) by their own folder name, so the frontmatter `name` matches the skill's directory basename — no category prefix.
 - To use a skill elsewhere, run `./install.sh` (this machine) or copy the folder from GitHub (other machines). A `.claude/skills/` symlink is git-ignored.
 
 ```
@@ -82,11 +82,11 @@ Ask whether these three hold before building. If not, a memory or a one-shot ins
    - For `agent-skills`: create `<repo>/<category>/<name>/SKILL.md` (following the conventions above), plus a `README.ja.md` next to it: a Japanese explanation for people (what it does, when to use it, the steps in brief, prerequisites, gotchas, bundled files), opening with a note that Claude reads `SKILL.md` and this file does not affect behavior. Write only what `SKILL.md` says; if the `SKILL.md` body is already Japanese, a short summary and when-to-use is enough. The `SKILL.md` body may be English or Japanese, whichever the author maintains more easily; the `description` must include the phrases users actually type, Japanese trigger phrases included.
    - For a project-local skill: create `<project>/.claude/skills/<name>/SKILL.md` directly (no category folder, not linked via this repo's `install.sh`).
    - Create bundled files in the same directory if needed.
-5. **Make it usable**: for `agent-skills`, add the skill to its category plugin's `skills` list in `.claude-plugin/marketplace.json`, add a row to the skill tables in both `README.md` (English) and `README.ja.md` (Japanese), and run `claude plugin validate .` (the plugin is how Claude Code installs it). Reference bundled files as `${CLAUDE_SKILL_DIR}/scripts/...`. For Codex or a machine without the plugin, `./install.sh` links every skill flat into `~/.claude/skills/` (never both in the same Claude profile: the skill would load twice). A project-local skill under `<project>/.claude/skills/` needs no install step.
+5. **Make it usable**: for `agent-skills`, add the skill to its category plugin's `skills` list in `.claude-plugin/marketplace.json`, add a row to the skill tables in both `README.md` (English) and `README.ja.md` (Japanese), and run `claude plugin validate .` (the plugin is how Claude Code installs it). Reference bundled files as `${CLAUDE_SKILL_DIR}/scripts/...`. For Codex or a machine without the plugin, `./install.sh` links every skill flat into `<config dir>/skills/` (`DEST` for other profiles; never both in the same Claude profile: the skill would load twice). A project-local skill under `<project>/.claude/skills/` needs no install step.
 6. **Validate**:
    - Does the frontmatter `name` match the skill's directory basename?
    - Does the `description` concretely include triggering words?
-   - For `agent-skills`: is the symlink in place (`ls -la ~/.claude/skills/<name>`)? Does it pass the **genericity check** below?
+   - For `agent-skills`: is the symlink in place (`ls -la "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/<name>"`)? Does it pass the **genericity check** below?
    - For both targets: does it pass the **public-safety check** below?
 7. **Inform**: tell the user "new skills are loaded at session start; if this session doesn't see it yet, restart (`/clear` or a new session)".
 
@@ -98,6 +98,7 @@ This repo is a *distribution source* — a skill written here should work for wh
 
 - **Scripts must be fully parameter-driven.** Grep `scripts/*` for anything that looks like a specific project's names, IDs, hardcoded paths outside the repo, or one app's internal object model. A reusable script takes that as a config/argument; it never assumes it.
 - **Prose may use ONE concrete worked example — but it must be labeled.** A worked example (real object names, a real config, a real bug that was hit) is valuable and worth keeping — it's what gives a skill novelty over generic advice. The failure mode is letting that example's vocabulary bleed into what reads as a *general rule*, so a reader for a different project can't tell which parts to keep and which to swap out. Structure this as: general principles stated in project/genre-neutral terms, then a clearly headed "Worked example: <specific case>" section applying them, explicitly told to adapt rather than copy.
+- **Don't hard-code the agent's config dir.** Users rename it and keep several profiles. Write `<config dir>` (`$CLAUDE_CONFIG_DIR`, else `~/.claude`; there may also be other `~/.claude-*` dirs) and `$CODEX_HOME` (else `~/.codex`), and in scripts resolve them the same way — or check every profile when the skill has to find something there (a memory dir, a plugin cache, settings).
 - **Don't generalize away the "why."** When you do split principle from example, re-derive by comparing line-by-line against the source material (the session, or the original doc) — it's easy to keep the abstracted rule but silently drop the concrete diagnostic reasoning that made it a real "gotcha" (e.g. *why* a bug happened, not just that it did). That reasoning belongs in the Worked example section, not nowhere.
 
 ## Public-safety check — always, both targets

@@ -10,7 +10,7 @@ cosense login https://scrapbox.io/<your-project>
 cosense whoami https://scrapbox.io
 ```
 
-- 語彙を置くプロジェクトの URL を `~/.claude/settings.json` の `env` に入れる: `"COSENSE_PROJECT": "https://scrapbox.io/<your-project>"`（スキルはここから読む）
+- 語彙を置くプロジェクトの URL を `<config dir>/settings.json`（`$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`）の `env` に入れる: `"COSENSE_PROJECT": "https://scrapbox.io/<your-project>"`（スキルはここから読む）
 - PAT は Cosense の右上メニュー → **User Settings → Personal Access Token** で発行する
 - `cosense login` は **interactive terminal でのみ動く**。エージェント経由では失敗するので普通の端末で実行する
 - 保存先は `~/.cosense/settings.json`（dir 0700 / file 0600）。repo の外なので gitignore は要らない

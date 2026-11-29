@@ -15,7 +15,7 @@
 2. **要件を集める**: 名前（kebab-case）とカテゴリフォルダ、解決したい作業、発火させたい言い回し、本文に入れる手順・知識・禁止事項、同梱ファイルの要否。分からないところだけ聞きます。
 3. **3 条件チェック**: 問題を解決するか、再現性があるか、目新しさがあるか（既存スキルや Claude の素の能力で足りないか）。怪しければ「スキルではなく memory で十分かも」と伝えます。
 4. **生成**: `agent-skills` なら `<category>/<name>/SKILL.md`、プロジェクトローカルなら `<project>/.claude/skills/<name>/SKILL.md` を作り、必要なら同梱ファイルも置きます。
-5. **使えるようにする**: `agent-skills` なら `.claude-plugin/marketplace.json` のカテゴリ plugin の `skills` に追加し、`claude plugin validate .` を実行します。Codex や plugin を入れていないマシンでは `./install.sh` で `~/.claude/skills/` にフラットにリンクします（同じ Claude プロファイルで両方使うと二重に読み込まれるので注意）。
+5. **使えるようにする**: `agent-skills` なら `.claude-plugin/marketplace.json` のカテゴリ plugin の `skills` に追加し、`claude plugin validate .` を実行します。Codex や plugin を入れていないマシンでは `./install.sh` で `<config dir>/skills/`（`$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`）にフラットにリンクします（同じ Claude プロファイルで両方使うと二重に読み込まれるので注意）。
 6. **検証**: frontmatter の `name` がディレクトリ名と一致しているか、`description` に具体的な発火語があるか。`agent-skills` 向けなら汎用性チェックも、どちらの置き先でも公開安全チェックもします。
 7. **案内**: スキルはセッション開始時に読み込まれるので、見えなければ `/clear` か新しいセッションで再起動するよう伝えます。
 

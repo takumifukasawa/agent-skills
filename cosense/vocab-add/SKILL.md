@@ -7,7 +7,7 @@ description: Cosense (Scrapbox) の語彙ストックに、手法・現象・用
 
 語彙の置き場は人ごとに 1 つの Cosense プロジェクト。その URL は環境変数 **`COSENSE_PROJECT`**（例: `https://scrapbox.io/<your-project>`）から取る。
 以下の `$COSENSE_PROJECT` はその値。未設定なら、ユーザーにプロジェクトの URL を 1 回聞き、
-`~/.claude/settings.json` の `env` に入れておくよう勧める（プロジェクト名はこのリポジトリに書かない）。
+`<config dir>/settings.json`（`$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`）の `env` に入れておくよう勧める（プロジェクト名はこのリポジトリに書かない）。
 
 ## このスキルが持つもの / 持たないもの
 

@@ -15,7 +15,7 @@ agent-harness を導入していないリポジトリ向けです。導入済み
 単発の質問や、このセッションですでに文脈を積んでいるとき、特定ファイルの実装中には使いません。
 
 ## やること
-1. **素材の在り処を一覧する**: `ls -la` と指示ファイル（`CLAUDE.md` / `AGENTS.md` / `README.md`）を手がかりに、docs・memory（Claude Code なら `~/.claude/projects/<path-slug>/memory/`）・VCS・成果物の候補を作ります。この時点では中身を読まず、mtime の新しいものを優先します。
+1. **素材の在り処を一覧する**: `ls -la` と指示ファイル（`CLAUDE.md` / `AGENTS.md` / `README.md`）を手がかりに、docs・memory（Claude Code なら `<config dir>/projects/<path-slug>/memory/`。`<config dir>` は `$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`）・VCS・成果物の候補を作ります。この時点では中身を読まず、mtime の新しいものを優先します。
 2. **索引を並列で読む**: memory の `MEMORY.md`、バックログや changelog などの横断 doc、handoff / WIP と名の付く doc を最優先で読みます。memory 本体は関係するものだけ読みます。
 3. **resume point を特定する**: handoff の「次にやる」節、memory の残タスク、ブランチ名、未 push コミット、未コミットの作業ツリー（いちばん新しい情報）から拾います。
 4. **実態と照合する（核心）**: 「実装済み」とあっても `git log` で revert がないかを確認し、「未着手」とあっても `git status` や diff を見ます。現在有効な設定はコードや設定ファイルで確認します。検証するのは、これからの行動が依存する主張だけです。

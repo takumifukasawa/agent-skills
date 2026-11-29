@@ -23,7 +23,7 @@ description: ハーネス（agent-harness）を導入していないリポジト
 並列で取る:
 
 - `git log --oneline` + `git status --short` — 特に**未追跡ファイルの中に doc がないか**を見る。セッション（あるいは並行する別セッション）が書いた「正史」ドキュメントが未コミットのまま残っているのが、引き継ぎで最も失われやすい資産。
-- assistant memory ディレクトリの `ls -la`（Claude Code なら `~/.claude/projects/<path-slug>/memory/`、索引は `MEMORY.md`）— **mtime を見る**。自分の把握より新しい mtime のファイルは、並行セッションが更新した可能性がある。
+- assistant memory ディレクトリの `ls -la`（Claude Code なら `<config dir>/projects/<path-slug>/memory/`（`<config dir>` は `$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`。名前を変えたプロファイル（`~/.claude-*`）を使っていることもあるので、見つからなければそちらも探す）、索引は `MEMORY.md`）— **mtime を見る**。自分の把握より新しい mtime のファイルは、並行セッションが更新した可能性がある。
 - docs ディレクトリの一覧（指示ファイルが指す場所）。
 
 ### 2. 三層整合チェック（このスキルの核心）

@@ -15,12 +15,12 @@ Claude Code で、オーケストレーター（メインループ：計画・�
 
 ## やること
 1. **オーケストレーターのモデル**: ユーザーが `/model` で選びます。新しいセッションの既定として保存されるので、ファイル編集は不要です。
-2. **サブエージェントの既定モデル**: ユーザースコープの `~/.claude/settings.json` に書きます。
+2. **サブエージェントの既定モデル**: ユーザースコープの `<config dir>/settings.json` に書きます（`$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`）。プロファイルを複数持っているなら、今のセッションのものに書き、ほかは確認してから触ります。
    ```json
    { "env": { "CLAUDE_CODE_SUBAGENT_MODEL": "opus" } }
    ```
    先にファイルを読んでマージし、他のキーを上書きしないようにします。値はエイリアス（`opus` / `sonnet` / `haiku`、その系統の最新を追従）でもフルのモデル ID でも構いません。
-3. **検証**: `jq -e '.env.CLAUDE_CODE_SUBAGENT_MODEL' ~/.claude/settings.json` で値が出ることを確認します。JSON が壊れていると settings 全体が黙って無効になります。必要なら、軽いエージェントを起動して system prompt にあるモデル名を答えさせると確実です。
+3. **検証**: `jq -e '.env.CLAUDE_CODE_SUBAGENT_MODEL' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"` で値が出ることを確認します。JSON が壊れていると settings 全体が黙って無効になります。必要なら、軽いエージェントを起動して system prompt にあるモデル名を答えさせると確実です。
 
 ## 注意点
 - settings.json の `env` はセッション開始時に読まれるため、確実に効くのは**次のセッションから**です。今のセッションでは spawn ごとに `model` を明示します。
