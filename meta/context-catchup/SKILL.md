@@ -42,7 +42,7 @@ description: ハーネス（agent-harness）を導入していないリポジト
 |---|---|---|
 | 指示ファイル | 規約・docs の置き場所・禁止事項 | リポジトリ root の `CLAUDE.md` / `AGENTS.md` / `README.md`、ユーザー global の指示 |
 | プロジェクト docs | 設計・提案・既知の問題・引き継ぎ | 指示ファイルが指す場所。無ければ `docs/`, `**/Docs/`, `doc/`, `notes/` |
-| assistant memory | 過去セッションの確定事項・ユーザーの好み | ハーネス依存。Claude Code なら `~/.claude/projects/<path-slug>/memory/`（`MEMORY.md` が索引）。セッション冒頭で索引が既に読み込まれていればそれを使う |
+| assistant memory | 過去セッションの確定事項・ユーザーの好み | ハーネス依存。Claude Code なら `<config dir>/projects/<path-slug>/memory/`（`<config dir>` は `$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`。名前を変えたプロファイル（`~/.claude-*`）を使っていることもあるので、見つからなければそちらも探す）、`MEMORY.md` が索引。Codex なら `$CODEX_HOME`（未設定なら `~/.codex`）。セッション冒頭で索引が既に読み込まれていればそれを使う |
 | VCS 状態 | 「実際に何が起きたか」の唯一の一次ソース | `git log --oneline`, `git status --short`, ブランチ名, 未 push コミット。VCS が無い環境ならファイルの mtime と docs だけで進め、手順 4 の照合が弱くなることを出力で断る |
 | 成果物・データ | 実験/分析/ビルドの結論 | `analytics/`, `reports/`, `dist/`, CI 成果物など（プロジェクト依存） |
 
@@ -99,7 +99,7 @@ docs と memory は**書かれた時点のスナップショット**で、コー
 
 ※ 以下は実例を一般化したもの。**手順の当てはめ方**として読み、自分のプロジェクトの構造に置き換えること。
 
-**素材**: `CLAUDE.md` が docs の置き場を 2 か所（全体の `Docs/` と、あるモジュールの `Docs/`）指定 → その 2 つを `ls -la`。assistant memory は `~/.claude/projects/<slug>/memory/`（十数本、索引 `MEMORY.md` あり）。VCS は feature ブランチ + 未 push コミット多数。
+**素材**: `CLAUDE.md` が docs の置き場を 2 か所（全体の `Docs/` と、あるモジュールの `Docs/`）指定 → その 2 つを `ls -la`。assistant memory は `<config dir>/projects/<slug>/memory/`（十数本、索引 `MEMORY.md` あり）。VCS は feature ブランチ + 未 push コミット多数。
 
 **読んだ順**: memory 索引（既に context にあった）→ 索引から関連 4 本を並列 Read（進行中の設計 / 次の戦略 / 後方互換の feedback / 分析基盤）→ docs から引き継ぎ・版履歴・バックログ・既知の問題の 4 本 → `git log/status/diff`。数十本ある docs のうち読んだのは 4 本。
 

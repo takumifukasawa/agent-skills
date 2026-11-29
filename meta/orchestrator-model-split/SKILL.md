@@ -14,7 +14,7 @@ Why split at all: the orchestrator's job is mostly control flow over already-sum
 ## Setup (durable, per-user)
 
 1. Set the **orchestrator model** the normal way: the user runs `/model` and picks the main-loop model. This is saved as their default for new sessions; no file editing needed.
-2. Set the **subagent default model** via env var in `~/.claude/settings.json` (user scope — this is a personal preference, not a project setting):
+2. Set the **subagent default model** via env var in `<config dir>/settings.json` — `$CLAUDE_CONFIG_DIR/settings.json`, else `~/.claude/settings.json`; if the user keeps several profiles (`~/.claude-*`), write to the one this session runs under, and ask before touching the others (user scope — this is a personal preference, not a project setting):
 
    ```json
    {
@@ -26,7 +26,7 @@ Why split at all: the orchestrator's job is mostly control flow over already-sum
 
    - **Read the file first and merge** — never overwrite other keys, and if an `env` block already exists, add the key inside it.
    - Model value can be an alias (`"opus"`, `"sonnet"`, `"haiku"`) or a full model id. An alias tracks the latest model of that family automatically, which is usually what "the top X" means.
-3. Validate the edit: `jq -e '.env.CLAUDE_CODE_SUBAGENT_MODEL' ~/.claude/settings.json` must print the value. Broken JSON silently disables the whole settings file.
+3. Validate the edit: `jq -e '.env.CLAUDE_CODE_SUBAGENT_MODEL' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"` must print the value. Broken JSON silently disables the whole settings file.
 
 ## Timing caveat
 
@@ -55,7 +55,7 @@ The bold rows are the traps: `model: inherit` in an agent definition silently ov
 The setup in use as of 2026-10:
 
 - `/model` → `opus` saved as the session default (orchestrator on Opus 5.5).
-- `~/.claude/settings.json` has `"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "opus"}` merged in next to the existing keys. Setting it explicitly (rather than relying on "same as main") keeps workers on Opus even in a session where the main loop is temporarily switched to another model. The alias `"opus"` tracks the newest Opus instead of pinning an id.
+- `<config dir>/settings.json` has `"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "opus"}` merged in next to the existing keys. Setting it explicitly (rather than relying on "same as main") keeps workers on Opus even in a session where the main loop is temporarily switched to another model. The alias `"opus"` tracks the newest Opus instead of pinning an id.
 - Operating rules: plain `Agent` spawns need no `model` param. Cheap, wide fan-out (search sweeps, many parallel reviewers that would otherwise hit rate limits) passes `model: "sonnet"` or `"haiku"` per spawn. Workflow scripts write `opts.model` per `agent()` call whenever a call should differ from the main loop. Forks stay on Opus by design.
 
 Earlier (2026-08) this skill was extracted from the reverse split — orchestrator on Fable, workers on Opus. The mechanics are identical; only the two model names change.

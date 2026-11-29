@@ -39,7 +39,7 @@ Claude Code のプロンプトで次を実行します。
 
 ```bash
 git clone https://github.com/takumifukasawa/agent-skills ~/dev/agent-skills
-cd ~/dev/agent-skills && ./install.sh            # 全スキルを ~/.claude/skills/ にフラットにリンク
+cd ~/dev/agent-skills && ./install.sh            # 全スキルを $CLAUDE_CONFIG_DIR/skills/（未設定なら ~/.claude/skills/）にフラットにリンク
 DEST="/path/one /path/two" ./install.sh          # 複数の場所にリンク（2 つ目のプロファイルなど）
 ```
 
@@ -48,7 +48,7 @@ DEST="/path/one /path/two" ./install.sh          # 複数の場所にリンク�
 clone せずにスキル 1 つだけコピーすることもできます（更新するときは同じコマンドをもう一度。パスにカテゴリが入る点に注意）。
 
 ```bash
-npx degit takumifukasawa/agent-skills/meta/skill-creator ~/.claude/skills/skill-creator
+npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/skill-creator"
 ```
 
 **Windows（WSL を使わず PowerShell で Claude Code を動かす場合）**: `install.ps1` を使います。
@@ -136,7 +136,7 @@ agent-skills/
 └── security/
 ```
 
-カテゴリはこのリポジトリの整理用です。`install.sh` はスキルをフォルダ名のまま `~/.claude/skills/` にフラットにリンクするので、frontmatter の `name` はスキル自身のフォルダ名と同じにします（カテゴリの接頭辞は付けません）。
+カテゴリはこのリポジトリの整理用です。`install.sh` はスキルをフォルダ名のまま `<config dir>/skills/`（`$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`。ほかのプロファイルには `DEST`）にフラットにリンクするので、frontmatter の `name` はスキル自身のフォルダ名と同じにします（カテゴリの接頭辞は付けません）。
 
 ### 言語の使い分け
 

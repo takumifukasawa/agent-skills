@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Symlink every skill in this repo into ~/.claude/skills/ (or one or more
+# Symlink every skill in this repo into $CLAUDE_CONFIG_DIR/skills/, else
+# ~/.claude/skills/ (or one or more
 # custom destinations) so they are available in all of your projects on
 # this machine.
 #
@@ -12,7 +13,7 @@
 # edits here are reflected immediately (new sessions only).
 #
 # Usage:
-#   ./install.sh                              # link into ~/.claude/skills/
+#   ./install.sh                              # link into ${CLAUDE_CONFIG_DIR:-~/.claude}/skills/
 #   DEST=/path ./install.sh                   # link into a custom destination
 #   DEST="/path/one /path/two" ./install.sh   # link into multiple destinations
 #
@@ -29,7 +30,7 @@ if [ -z "${DEST:-}" ] && [ -f "$REPO_DIR/.install.local.sh" ]; then
   source "$REPO_DIR/.install.local.sh"
 fi
 
-DEST="${DEST:-$HOME/.claude/skills}"
+DEST="${DEST:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills}"
 read -ra DESTS <<< "$DEST"
 
 for d in "${DESTS[@]}"; do

@@ -34,7 +34,7 @@ If you registered this marketplace under its old name `takumi-agent-skills`, rem
 
 ```bash
 git clone https://github.com/takumifukasawa/agent-skills ~/dev/agent-skills
-cd ~/dev/agent-skills && ./install.sh            # links every skill flat into ~/.claude/skills/
+cd ~/dev/agent-skills && ./install.sh            # links every skill flat into $CLAUDE_CONFIG_DIR/skills/ (else ~/.claude/skills/)
 DEST="/path/one /path/two" ./install.sh          # link into multiple destinations (e.g. a second profile)
 ```
 
@@ -43,7 +43,7 @@ Re-run `./install.sh` after adding a new skill. To avoid typing `DEST=...` every
 A single skill can be copied without cloning (re-run to update; note the category in the path):
 
 ```bash
-npx degit takumifukasawa/agent-skills/meta/skill-creator ~/.claude/skills/skill-creator
+npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/skill-creator"
 ```
 
 **Windows (native PowerShell, no WSL):** use `install.ps1`.
@@ -128,7 +128,7 @@ agent-skills/
 └── security/
 ```
 
-Categories are for organizing this repo only. `install.sh` links skills **flat** into `~/.claude/skills/` by their directory name, so the frontmatter `name` matches the skill's own folder name — no category prefix.
+Categories are for organizing this repo only. `install.sh` links skills **flat** into `<config dir>/skills/` (`$CLAUDE_CONFIG_DIR`, else `~/.claude`; `DEST` for other profiles) by their directory name, so the frontmatter `name` matches the skill's own folder name — no category prefix.
 
 ### Languages
 

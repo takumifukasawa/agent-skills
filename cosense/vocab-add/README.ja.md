@@ -26,5 +26,5 @@ Cosense（Scrapbox）の語彙ストックに、手法や現象の「名前」�
 
 ## 使うプロジェクト
 
-語彙を置く Cosense プロジェクトの URL は、環境変数 `COSENSE_PROJECT` で指定する（例: `~/.claude/settings.json` の `env` に `"COSENSE_PROJECT": "https://scrapbox.io/<your-project>"`）。
+語彙を置く Cosense プロジェクトの URL は、環境変数 `COSENSE_PROJECT` で指定する（例: `<config dir>/settings.json`（`$CLAUDE_CONFIG_DIR`、未設定なら `~/.claude`）の `env` に `"COSENSE_PROJECT": "https://scrapbox.io/<your-project>"`）。
 未設定のときは、スキルが最初に URL を聞く。

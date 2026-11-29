@@ -34,7 +34,7 @@ Please take over the work on <repository>.
 ```
 
 Notes:
-- The receiver is Codex: Codex reads only the `AGENTS.md` files on the path from the repo root to its working directory. If the work touches a directory with its own `AGENTS.md` (or the project keeps rules elsewhere), list it under "Read first".
+- The receiver is Codex: besides its global `$CODEX_HOME/AGENTS.md` (`~/.codex` unless set), Codex reads only the `AGENTS.md` files on the path from the repo root to its working directory. If the work touches a directory with its own `AGENTS.md` (or the project keeps rules elsewhere), list it under "Read first".
 - The receiver is Claude Code: nested `CLAUDE.md`/`AGENTS.md` load when files in that directory are read, so listing them is optional.
 - Write paths relative to the repository. Keep machine identifiers (home paths, device IDs, LAN addresses), secrets and private links out of the brief — it will be pasted somewhere else.
 

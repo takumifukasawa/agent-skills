@@ -7,7 +7,7 @@ so that project's names travel with them unless something stops them.
 ## Every edit, by any route
 
 Whether you use `meta/skill-creator`, `meta/retrospective-codify`, or edit a file directly (also through the
-`~/.claude/skills/<name>` symlinks, which point here):
+`<config dir>/skills/<name>` symlinks, which point here):
 
 1. **Write in neutral terms.** No names of a company, product, game, team, person, internal host or channel; no
    absolute home paths, e-mail addresses, workspace links (Slack, claude.ai artifacts / sessions, Google Docs) or
@@ -15,6 +15,10 @@ Whether you use `meta/skill-creator`, `meta/retrospective-codify`, or edit a fil
    it names nothing private, and it is labeled as an example (`meta/skill-creator/SKILL.md`, "Genericity check").
    Watch the small places: example values in script docstrings, placeholder text in templates, quoted user comments,
    sample file names, lessons phrased in the source project's vocabulary.
+   - **Don't assume the agent's config dir.** Users rename it and keep several (one per profile). Write Claude Code's
+     as `<config dir>` = `$CLAUDE_CONFIG_DIR`, else `~/.claude` (a machine may also have `~/.claude-*` dirs), and
+     Codex's as `$CODEX_HOME`, else `~/.codex`. A skill that reads or writes there resolves it, or asks which
+     profile, instead of hard-coding `~/.claude/...`.
 2. **Scan before you report the change as done**, not only at commit time:
    `scripts/check-public.sh --all` (whole tree) — fix every hit by rewording, never by weakening the script.
 3. **Commit only with the hook on.** `git config core.hooksPath .githooks` (`install.sh` sets it); the pre-commit hook
