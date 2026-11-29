@@ -18,6 +18,7 @@ Claude Code のプロンプトで次を実行します。
 /plugin install gamedev@takumifukasawa-agent-skills
 /plugin install blog@takumifukasawa-agent-skills
 /plugin install security@takumifukasawa-agent-skills
+/plugin install testing@takumifukasawa-agent-skills
 ```
 
 - 使いたいカテゴリだけ入れれば足ります。入れたら `/reload-plugins` を実行する（または新しいセッションを開く）と使えるようになります。
@@ -78,6 +79,8 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator ~/.claude/skills/skill-
 | [double-check](./meta/double-check/README.ja.md) | 計画や実装を独立に導き直して、本当に正しいか検算する |
 | [context-catchup](./meta/context-catchup/README.ja.md) | セッション冒頭に docs・メモリ・VCS から「現在地」を読み込んで要約する（agent-harness を入れていないリポジトリ向け） |
 | [context-handoff](./meta/context-handoff/README.ja.md) | セッションを終える前に docs・メモリを最新にして、再開地点を残す（agent-harness を入れていないリポジトリ向け） |
+| [agent-switch-handoff](./meta/agent-switch-handoff/README.ja.md) | 別のエージェントやマシン（Claude Code ↔ Codex）へ、貼り付けて使える引き継ぎ文で作業を渡す。受け取る側は実態と照合してから再開する |
+| [sync-branches-from-main](./meta/sync-branches-from-main/README.ja.md) | 並行している作業ブランチ（git worktree）へ main を 1 本ずつ取り込み、結果を表で報告する。push や削除はしない |
 | [task-eta](./meta/task-eta/README.ja.md) | 裏で動いているバックグラウンドタスクの進捗と残り時間を確かめる |
 | [orchestrator-model-split](./meta/orchestrator-model-split/README.ja.md) | 統括とサブエージェントでモデルを分ける設定と、既定が効かない場所 |
 
@@ -104,6 +107,12 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator ~/.claude/skills/skill-
 | [mobile-audio-render](./gamedev/mobile-audio-render/README.ja.md) | 実機（特に Android Chrome）での音のぶつぶつと、three.js の描画の重さを切り分けて直す |
 | [verify-in-unity](./gamedev/verify-in-unity/README.ja.md) | Unity MCP で、実装した変更を AI 自身が Unity Editor 内で検証する |
 
+### testing
+
+| スキル | 内容 |
+|---|---|
+| [flaky-test-triage](./testing/flaky-test-triage/README.ja.md) | 全体実行・git hook・CI・負荷のあるときだけ落ちるテストを、負荷をかけて再現させてから直す（上限の引き上げや skip で逃げない） |
+
 ### security
 
 | スキル | 内容 |
@@ -123,6 +132,7 @@ agent-skills/
 │       └── README.ja.md              # 人間向けの日本語の説明
 ├── blog/
 ├── gamedev/
+├── testing/
 └── security/
 ```
 
