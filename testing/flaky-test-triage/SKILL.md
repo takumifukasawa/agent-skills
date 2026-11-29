@@ -16,8 +16,8 @@ Lowering the worker count, raising the time-out or retrying makes the red go awa
 ## 2. Reproduce
 
 - Same parallelism as the failing run (the full suite, or the files around it).
-- Add CPU load and run it alone: `for i in $(seq 12); do (yes >/dev/null &); done`, run, then `pkill yes`. Adjust the count to roughly 1–2× the cores. This turns a "sometimes" into an "every time" surprisingly often.
-- Only in a git hook: hooks export `GIT_DIR`, `GIT_INDEX_FILE` and friends, and the value differs between `git commit`, `git commit -a` and `git commit -- <path>`. Re-run with the variable set, e.g. `GIT_INDEX_FILE=.git/index <runner> <file>`.
+- Add CPU load and run it alone: `pids=; for i in $(seq 12); do yes >/dev/null & pids="$pids $!"; done`, run, then `kill $pids`. Adjust the count to roughly 1–2× the cores. This turns a "sometimes" into an "every time" surprisingly often.
+- Only in a git hook: hooks export `GIT_DIR`, `GIT_INDEX_FILE` and friends, and the value differs between `git commit`, `git commit -a` and `git commit -- <path>`. Re-run with the variable set, e.g. `GIT_INDEX_FILE="$(git rev-parse --git-path index)" <runner> <file>` (in a worktree `.git` is a file, so don't write `.git/index`).
 - Only in CI: compare env, CPU count, timezone/locale, file-system case sensitivity, and test order (`--sequence.shuffle`, `-p randomly`).
 
 If it won't reproduce, add an assertion message that prints the state you'd need (see the table), and wait for the next failure rather than guessing.

@@ -11,8 +11,10 @@ The base branch is `main` unless the user names another (`develop`, `release/x`)
 
 ## 1. List the branches
 
+First `git fetch`. The branches are merged with the local `main`; if it is behind `origin/main` (`git rev-list --count main..origin/main`), say so and ask before fast-forwarding it — otherwise you spread an old main to every branch.
+
 ```sh
-git worktree list --porcelain | awk '/^worktree/{print $2}' | while read -r w; do
+git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r w; do
   b=$(git -C "$w" branch --show-current)
   [ -n "$b" ] || continue
   printf '%s\t%s\tdirty=%s\tbehind=%s\tahead=%s\n' "$b" "$w" \
@@ -22,7 +24,7 @@ done
 ```
 
 - If the user named branches, take only those. Otherwise take every branch with `behind > 0`, except main itself.
-- `ahead=0` means main already contains the branch: do not merge into it. Report it as a clean-up candidate and leave deleting it to the user.
+- `ahead=0` means main already contains the branch: do not merge into it. Report it as a clean-up candidate and leave deleting it to the user — it may also be a branch just created from main with no commits yet, so say which one it looks like (`git log -1 --format=%cr <branch>`, does the worktree have work in progress).
 - `dirty > 0`: skip it and report it. Don't stash or commit someone's half-done work — another session may be editing that worktree right now, and a stash it doesn't know about looks like lost work.
 - Branches without a worktree: if the user asked for them, check them out in a temporary worktree (`git worktree add <tmp> <branch>`), merge there, and remove that temporary worktree afterwards. Never switch the branch of a worktree someone else is using.
 - Note main's HEAD and what is new on it (`git log --oneline <old-base>..main`). If the user stated where the branches forked, check it with `git merge-base --is-ancestor <fork> <branch>`.

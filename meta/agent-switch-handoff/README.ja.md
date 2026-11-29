@@ -10,7 +10,7 @@
 
 ## やること（渡す側）
 1. コミットできる区切りまで進め、検査を回します。
-2. 引き継ぎのスキルで docs を最新にし、コミットします。agent-harness 導入済みなら `session-handoff`、そうでなければ [context-handoff](../context-handoff/README.ja.md) を使います。push はしません。
+2. 引き継ぎのスキルで docs を最新にし、コミットします。agent-harness 導入済みなら `session-handoff`、そうでなければ [context-handoff](../context-handoff/README.ja.md) を使います。push はしません。ただし受け取る側が別のマシンなら、push していないコミットは見えないので、push するかを確認します。しない場合は、渡し方（bundle・パッチなど）を引き継ぎ文に書きます。
 3. ブランチ・HEAD・未コミットの変更・worktree・進捗を集めます。
 4. ひな形に沿って引き継ぎ文を書きます。項目は、場所 / 最初に読む doc / 進捗 / 確かめ済み / 未確認 / 次の一手 / 検査の回し方 / やらないこと です。書き終えたら全文を会話に出します。
 

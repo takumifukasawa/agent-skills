@@ -10,7 +10,7 @@ A handoff skill (`session-handoff` in an agent-harness project, `context-handoff
 ## Handing over
 
 1. **Reach a stopping point.** Bring the current task to a committable state (or say plainly that it is mid-way). Run the project's check and keep the result.
-2. **Run the handoff skill** (`session-handoff` if the repo has `.harness/`, otherwise `context-handoff`), and commit the docs. Don't push unless the user asks. The brief only points into the docs: every fact in it must already be in the repository, because the brief itself is pasted into a chat and lost.
+2. **Run the handoff skill** (`session-handoff` if the repo has `.harness/`, otherwise `context-handoff`), and commit the docs. Don't push unless the user asks — but if the receiver is on **another machine**, it can't see unpushed commits: ask whether to push, and if not, say in the brief how the work gets there (a bundle, a patch, a shared disk). The brief only points into the docs: every fact in it must already be in the repository, because the brief itself is pasted into a chat and lost.
 3. **Collect the actual state:**
    ```sh
    git branch --show-current; git rev-parse --short HEAD; git status --short | wc -l
