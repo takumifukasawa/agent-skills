@@ -16,6 +16,10 @@ if [ "$(git -C "$main" rev-parse --git-common-dir)" != "$(git -C "$main" rev-par
   exit 1
 fi
 base=${2:-$(git -C "$main" branch --show-current)}
+if [ -z "$base" ]; then
+  echo "wt-new: the main checkout is on a detached HEAD; pass the base branch: wt-new.sh <name> <base-branch>" >&2
+  exit 1
+fi
 root=${WT_ROOT:-$(dirname "$main")/$(basename "$main")-worktrees}
 path=$root/$name
 branch=${WT_BRANCH_PREFIX:-}$name

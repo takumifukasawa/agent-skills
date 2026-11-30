@@ -5,10 +5,11 @@
 #   bash wt-merge.sh --finish <worktree-path>        # clean up after you resolved a conflict and committed
 # --copy: gitignored files the implementer left in the worktree (a report, say), copied into the main
 #   checkout at the same relative path before the merge.
-# Exit 0 = merged and cleaned up; 2 = conflict (worktree and branch kept); 1 = refused before merging.
+# Exit 0 = merged and cleaned up; 2 = conflict (worktree and branch kept); 1 = refused, nothing merged;
+#      3 = merged, but WT_POST_MERGE failed (worktree and branch kept).
 # Env: WT_COAUTHOR="Name <email>" adds a Co-Authored-By trailer to the merge commit.
 #      WT_POST_MERGE="<command>" runs in the main checkout after the merge, before the clean-up (e.g. reinstall deps);
-#      if it fails the worktree is kept.
+#      if it fails the worktree is kept (exit 3).
 set -euo pipefail
 
 finish=0
@@ -16,7 +17,9 @@ copies=()
 while [ $# -gt 0 ]; do
   case $1 in
     --finish) finish=1; shift ;;
-    --copy) copies+=("$2"); shift 2 ;;
+    --copy)
+      [ $# -ge 2 ] || { echo 'wt-merge: --copy needs a path' >&2; exit 64; }
+      copies+=("$2"); shift 2 ;;
     *) break ;;
   esac
 done
@@ -40,6 +43,18 @@ if [ -z "$branch" ] || [ "$path" = "$(cd "$main" && pwd -P)" ] || [ "$(common_of
   exit 1
 fi
 
+# Uncommitted work in the worktree, untracked files included (gitignored ones are not listed): the worktree is
+# removed with --force, so anything listed here would be lost.
+require_clean_worktree() {
+  local wtdirty
+  wtdirty=$(git -C "$path" status --porcelain)
+  if [ -n "$wtdirty" ]; then
+    echo "$wtdirty" >&2
+    echo "wt-merge: the worktree has uncommitted or untracked files; the implementer did not finish committing. $1" >&2
+    exit 1
+  fi
+}
+
 lockfiles='package-lock.json pnpm-lock.yaml yarn.lock bun.lockb Cargo.lock go.sum poetry.lock uv.lock Gemfile.lock composer.lock'
 cleanup() {
   local before=$1 changed=""
@@ -50,7 +65,7 @@ cleanup() {
   if [ -n "${WT_POST_MERGE:-}" ]; then
     sh -c "$WT_POST_MERGE" || {
       echo "wt-merge: WT_POST_MERGE failed; the merge is done, the worktree is kept. Fix it, then: wt-merge.sh --finish $path" >&2
-      exit 1
+      exit 3
     }
   fi
   git worktree remove --force "$path"
@@ -69,6 +84,7 @@ if [ $finish -eq 1 ]; then
     echo "wt-merge: $branch is not merged into HEAD yet; nothing to finish" >&2
     exit 1
   }
+  require_clean_worktree "Commit or remove them in the worktree, then --finish again."
   # The merge commit is the first merge on the path from the branch tip to HEAD (commits may follow it).
   m=$(git rev-list --merges --ancestry-path --reverse "$branch..HEAD" | head -1)
   cleanup "$(git rev-parse "${m:-HEAD}^1")"
@@ -85,12 +101,7 @@ if [ -n "$dirty" ]; then
   echo "wt-merge: the main checkout has uncommitted changes. They may belong to the user or another agent: ask before moving them; never checkout/reset them away." >&2
   exit 1
 fi
-wtdirty=$(git -C "$path" status --porcelain --untracked-files=no)
-if [ -n "$wtdirty" ]; then
-  echo "$wtdirty" >&2
-  echo "wt-merge: the worktree has uncommitted changes; the implementer did not finish committing. Not merging." >&2
-  exit 1
-fi
+require_clean_worktree "Not merging."
 if [ "$(git rev-list --count "HEAD..$branch")" -eq 0 ]; then
   echo "wt-merge: $branch has no commits that HEAD lacks; nothing to merge" >&2
   exit 1
@@ -110,6 +121,11 @@ set +e
 git merge --no-ff -q "$branch" -m "$msg" 2>&1 | tail -20
 rc=${PIPESTATUS[0]}
 set -e
+if ! git rev-parse -q --verify MERGE_HEAD >/dev/null && [ "$(git rev-parse HEAD)" = "$before" ]; then
+  # git refused before starting (e.g. an untracked file in the main checkout would be overwritten): nothing to resolve.
+  echo "wt-merge: git did not start the merge (exit $rc; see its message above). Nothing was merged; fix that and run wt-merge.sh again." >&2
+  exit 1
+fi
 if [ "$rc" -ne 0 ] || git rev-parse -q --verify MERGE_HEAD >/dev/null; then
   echo "wt-merge: merge stopped (exit $rc). Conflicted files:" >&2
   git diff --name-only --diff-filter=U >&2

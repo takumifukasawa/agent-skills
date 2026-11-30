@@ -14,7 +14,7 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/mine-transcripts.py" [--dir <transcripts
 ```
 
 - Default directory: `<config dir>/projects/<project path, every non-alphanumeric char replaced by "-">/`, `<config dir>` = `$CLAUDE_CONFIG_DIR`, else `~/.claude`. Users keep several profiles: if nothing is found, list `<config dir>/projects/` (and any `~/.claude-*/projects/`) and ask which one, or pass `--dir`.
-- It prints: tool counts, skills invoked, subagent types, the first three words of every Bash command (heredoc bodies and quoted strings folded, `cd` skipped), and lines repeated across subagent prompts (task ids, shas and paths folded).
+- It reads the sessions and the subagents' own transcripts (`<session>/subagents/*.jsonl`). It prints: tool counts, skills invoked, subagent types, the first three words of every Bash command — main sessions and subagents in separate tables, since what implementers repeat is often the best candidate (heredoc bodies and quoted strings folded, `cd` skipped), and lines repeated across subagent prompts (task ids, shas and paths folded).
 - Then look closer at the top patterns: `--pattern NAME=REGEX` (repeatable) counts and samples the full commands matching REGEX, e.g. `--pattern 'merge=git merge --no-ff' --pattern 'rm=worktree rm'`.
 - Codex sessions (`$CODEX_HOME`, else `~/.codex`) use another format; the script does not read them. Say so if the user works with both.
 

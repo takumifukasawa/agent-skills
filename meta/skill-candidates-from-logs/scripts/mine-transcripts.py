@@ -4,7 +4,8 @@
     python3 -I mine-transcripts.py [--dir <transcripts dir>] [--top 60] [--samples 3] [--pattern NAME=REGEX ...]
 
 Transcripts: <config dir>/projects/<project path with every non-alphanumeric char as "-">/*.jsonl, where
-<config dir> is $CLAUDE_CONFIG_DIR, else ~/.claude. Pass --dir when the project was opened from another path
+<config dir> is $CLAUDE_CONFIG_DIR, else ~/.claude. Subagents' own transcripts are read too
+(<session>/subagents/*.jsonl); their Bash commands are counted in a separate table. Pass --dir when the project was opened from another path
 or another profile. Only reads; prints to stdout. The output quotes real commands and prompts (paths, names):
 read it locally, never paste it raw into anything published.
 """
@@ -40,7 +41,9 @@ def tool_uses(path):
 
 
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\n|$)", re.S)
-QUOTED = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'[^']*'", re.S)
+# Double-quoted strings may span lines (commit messages); single quotes stay on one line, so a stray
+# apostrophe ("don't") can't swallow the rest of the command.
+QUOTED = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'[^'\n]*'", re.S)
 
 
 def command_heads(cmd, words=3):
@@ -70,11 +73,14 @@ def main():
     ap.add_argument("--pattern", action="append", default=[], help="NAME=REGEX: count and sample Bash commands matching REGEX")
     a = ap.parse_args()
 
-    files = sorted(glob.glob(os.path.join(a.dir, "*.jsonl")), key=os.path.getmtime)
+    sessions = glob.glob(os.path.join(a.dir, "*.jsonl"))
+    subagents = glob.glob(os.path.join(a.dir, "*", "subagents", "*.jsonl"))
+    files = sorted(sessions + subagents, key=os.path.getmtime)
+    sub_set = set(subagents)
     if not files:
         sys.exit(f"no transcripts in {a.dir} (pass --dir; see the docstring for the layout)")
 
-    tools, skills, agents, heads, prompt_lines = (collections.Counter() for _ in range(5))
+    tools, skills, agents, heads, sub_heads, prompt_lines = (collections.Counter() for _ in range(6))
     pats = [p.split("=", 1) for p in a.pattern]
     hits = collections.defaultdict(list)
     for path in files:
@@ -83,7 +89,7 @@ def main():
                 cmd = inp.get("command", "")
                 if SELF_MARK in cmd:
                     continue
-                heads.update(command_heads(cmd))
+                (sub_heads if path in sub_set else heads).update(command_heads(cmd))
                 for pname, rx in pats:
                     if re.search(rx, cmd):
                         hits[pname].append(cmd)
@@ -98,7 +104,7 @@ def main():
             else:
                 tools[name] += 1
 
-    print(f"# {len(files)} transcripts in {a.dir}\n")
+    print(f"# {len(sessions)} session and {len(subagents)} subagent transcripts in {a.dir}\n")
     print("## Tools (other than Bash / Skill / Agent)")
     for k, v in tools.most_common(15):
         print(f"{v:6} {k}")
@@ -108,8 +114,11 @@ def main():
     print("\n## Subagents spawned")
     for k, v in agents.most_common(10):
         print(f"{v:6} {k}")
-    print(f"\n## Bash: first 3 words of each command (top {a.top})")
+    print(f"\n## Bash in the main sessions: first 3 words of each command (top {a.top})")
     for k, v in heads.most_common(a.top):
+        print(f"{v:6} {k}")
+    print(f"\n## Bash in subagents: first 3 words of each command (top {a.top})")
+    for k, v in sub_heads.most_common(a.top):
         print(f"{v:6} {k}")
     print("\n## Lines repeated across subagent prompts (boilerplate; ids, shas and paths folded)")
     for k, v in prompt_lines.most_common(30):

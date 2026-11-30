@@ -45,12 +45,12 @@ WT_COAUTHOR="<name> <email>" WT_POST_MERGE="<reinstall deps, optional>" \
 ```
 
 The script:
-- **refuses** when the main checkout has uncommitted changes (they may be the user's or another agent's: ask before moving them; never `checkout` / `reset` / `stash` them away), when the worktree has uncommitted changes (the implementer did not finish), when there is nothing to merge, or when a merge is already open;
+- **refuses** when the main checkout has uncommitted changes (they may be the user's or another agent's: ask before moving them; never `checkout` / `reset` / `stash` them away), when the worktree has uncommitted changes or untracked files (the implementer did not finish; the worktree is removed with `--force`, so they would be lost), when there is nothing to merge, or when a merge is already open;
 - copies `--copy` files (gitignored reports) from the worktree first;
 - merges with `--no-ff`;
 - **only when the merge commit exists and no MERGE_HEAD is left**: reports changed lockfiles, runs `WT_POST_MERGE`, removes the worktree, deletes the merged branch (`git branch -d`, which refuses an unmerged one).
 
-Exit codes: 0 merged and cleaned up / 2 conflict, worktree and branch kept / 1 refused before merging. After 0, run the project's check on the merged result and record the merge wherever the plan's progress lives.
+Exit codes: 0 merged and cleaned up / 2 conflict, worktree and branch kept / 1 refused, nothing merged (also when git itself would not start the merge, e.g. an untracked file in the main checkout is in the way) / 3 merged but `WT_POST_MERGE` failed, worktree kept: fix it, then `--finish`. After 0, run the project's check on the merged result and record the merge wherever the plan's progress lives.
 
 ## 5. Conflicts (exit 2)
 
