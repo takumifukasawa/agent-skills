@@ -73,6 +73,8 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [context-handoff](./meta/context-handoff/SKILL.md) | Before ending a session, bring docs and memory up to date and leave a resume point (repos without agent-harness) |
 | [agent-switch-handoff](./meta/agent-switch-handoff/SKILL.md) | Hand work to another agent or machine (Claude Code ↔ Codex) with one paste-ready brief, and check a received brief against the repo before resuming |
 | [sync-branches-from-main](./meta/sync-branches-from-main/SKILL.md) | Merge main into every parallel feature branch (git worktrees) one at a time and report one table; never pushes or deletes |
+| [parallel-worktree-task](./meta/parallel-worktree-task/SKILL.md) | Run implementer subagents in parallel, one git worktree each, and merge each branch back with guards (dirty main checkout, conflicts, never merge-and-remove in one go) |
+| [skill-candidates-from-logs](./meta/skill-candidates-from-logs/SKILL.md) | Count what past sessions of a project repeated (Bash commands, prompt boilerplate) and propose skills / scripts with the evidence |
 | [task-eta](./meta/task-eta/SKILL.md) | Check progress and estimate time remaining on a background Claude Code task |
 | [orchestrator-model-split](./meta/orchestrator-model-split/SKILL.md) | Split models between the orchestrator and subagents (`CLAUDE_CODE_SUBAGENT_MODEL`) and know where the default does not apply |
 
