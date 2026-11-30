@@ -18,8 +18,8 @@
     {
       "name": "blog",
       "source": "./blog",
-      "description": "Blog writing skills",
-      "skills": ["./blog-review"]
+      "description": "Blog writing skills: review a Markdown article, and quote the dialogue of past Claude Code sessions in a making-of post",
+      "skills": ["./blog-review", "./session-transcript-excerpt"]
     },
     {
       "name": "gamedev",
@@ -38,6 +38,12 @@
       "source": "./security",
       "description": "Security skills: audit a repo and its git history for secrets and private information before publishing, and clean up leaks",
       "skills": ["./leak-audit"]
+    },
+    {
+      "name": "web",
+      "source": "./web",
+      "description": "Web dev skills: open a local dev server on a real phone over Tailscale, with https for pages that need a secure context",
+      "skills": ["./tailscale-device-preview"]
     }
   ]
 }

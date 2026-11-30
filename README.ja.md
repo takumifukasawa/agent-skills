@@ -19,6 +19,7 @@ Claude Code のプロンプトで次を実行します。
 /plugin install blog@takumifukasawa-agent-skills
 /plugin install security@takumifukasawa-agent-skills
 /plugin install testing@takumifukasawa-agent-skills
+/plugin install web@takumifukasawa-agent-skills
 ```
 
 - 使いたいカテゴリだけ入れれば足ります。入れたら `/reload-plugins` を実行する（または新しいセッションを開く）と使えるようになります。
@@ -89,6 +90,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | スキル | 内容 |
 |---|---|
 | [blog-review](./blog/blog-review/README.ja.md) | Markdown のブログ記事を、内容・日本語の校正・媒体の書式の観点でレビューする |
+| [session-transcript-excerpt](./blog/session-transcript-excerpt/README.ja.md) | 過去の Claude Code のセッションのログから、ある作品についてのやり取りを抜き出し、原文のまま引用してメイキング記事の素材にする。引用と漏洩の確認付き |
 
 ### cosense
 
@@ -118,6 +120,12 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | スキル | 内容 |
 |---|---|
 | [leak-audit](./security/leak-audit/README.ja.md) | 公開前に、作業ツリーと git の全履歴からシークレットや社名などの非公開情報を探し、見つかったら掃除の段取り（履歴の書き換え、鍵のローテーション、コピーの回収）をする |
+
+### web
+
+| スキル | 内容 |
+|---|---|
+| [tailscale-device-preview](./web/tailscale-device-preview/README.ja.md) | dev サーバーを空いているポートで起動し、Tailscale 経由で実機から開く。secure context が要るページ（WebGPU・カメラ・センサー）は Tailscale Serve の https で |
 
 ## リポジトリの構成
 
