@@ -2,6 +2,8 @@
 name: session-transcript-excerpt
 description: Pull the conversation out of past Claude Code sessions (the local *.jsonl logs) and turn the part about one topic into a quotable excerpt — for a making-of / behind-the-scenes post, a write-up of how something was built with AI, or a record of a design discussion. Finds the sessions, converts them to Markdown, selects the turns that are about the topic, quotes Claude verbatim (never summarized), and checks the quotes and the text for leaks before handing it over. Use when the user says "セッションのログからやり取りを抜き出して", "作り方の記事を書きたい", "making を作って", "Claude とのやり取りを記事に載せたい", "制作過程をまとめて", "会話ログを書き出して", "export the conversation", "extract the dialogue from my sessions", "write a making-of from the chat".
 compatibility: Claude Code session logs on this machine (they are deleted after cleanupPeriodDays, 30 by default), jq.
+metadata:
+  scope: personal
 ---
 
 # session-transcript-excerpt — session logs → a quoted excerpt

@@ -1,6 +1,8 @@
 ---
 name: blog-review
 description: Review a Markdown blog article — content, Japanese proofreading/editorial, and publishing-format checks. Platform-agnostic; applies a platform's conventions only if the user names one (e.g. Hatena / Zenn / Qiita / note). Supports an iterative review→fix→re-review loop. Use when the user says "ブログをレビューして", "記事を推敲して", "/blog-review <path.md>", "この md 記事を見て", or asks to re-review a revised draft.
+metadata:
+  scope: personal
 ---
 
 # blog-review — Markdown ブログ記事レビュー

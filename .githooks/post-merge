@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# After a pull / merge, re-link the skills (new ones appear, renamed or deleted ones are cleaned up).
+# Only in the main checkout: links made from a linked worktree break when the worktree is removed.
+top=$(git rev-parse --show-toplevel) || exit 0
+[ "$(cd "$(git rev-parse --git-dir)" && pwd -P)" = "$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" ] || exit 0
+"$top/install.sh" --quiet || echo "post-merge: install.sh failed; run it by hand" >&2
+exit 0

@@ -37,9 +37,12 @@ If you registered this marketplace under its old name `takumi-agent-skills`, rem
 git clone https://github.com/takumifukasawa/agent-skills ~/dev/agent-skills
 cd ~/dev/agent-skills && ./install.sh            # links every skill flat into $CLAUDE_CONFIG_DIR/skills/ (else ~/.claude/skills/)
 DEST="/path/one /path/two" ./install.sh          # link into multiple destinations (e.g. a second profile)
+DEST="/personal" DEST_WORK="/work" ./install.sh  # DEST_WORK leaves out skills marked `scope: personal`
 ```
 
-Re-run `./install.sh` after adding a new skill. To avoid typing `DEST=...` every time, put `DEST="..."` in a gitignored `.install.local.sh` next to `install.sh` — it's sourced automatically.
+Put the destinations in a gitignored `.install.local.sh` next to `install.sh` (`DEST="..."`, `DEST_WORK="..."`); it's sourced automatically. `DEST` gets every skill; `DEST_WORK` (a work profile) gets every skill except those whose frontmatter has `metadata:` / `  scope: personal` — the ones that carry work into personal accounts or publications (currently blog-review, session-transcript-excerpt, vocab-add). Each run also removes its own links that are broken or no longer wanted, and never touches anything else in the destination. Codex reads `$CODEX_HOME/skills` per profile, plus `~/.agents/skills` shared by every profile, so list `$CODEX_HOME/skills` to keep profiles apart.
+
+The repo's git hooks (`core.hooksPath .githooks`, set by `install.sh`) re-run `install.sh --quiet` after a pull or a branch checkout in the main checkout, so new skills appear without a manual step. Don't run it from a linked worktree: the links would break when the worktree is removed (the script refuses). `install.ps1` doesn't read `scope` yet.
 
 A single skill can be copied without cloning (re-run to update; note the category in the path):
 
