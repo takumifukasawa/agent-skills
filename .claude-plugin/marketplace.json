@@ -6,8 +6,8 @@
     {
       "name": "meta",
       "source": "./meta",
-      "description": "Skills about working with skills and agents: create a skill, codify a session, double-check, launch the current working tree for a preview, catch up and hand off, hand work to another agent, merge main into parallel branches, estimate a task, split models between orchestrator and subagents",
-      "skills": ["./skill-creator", "./retrospective-codify", "./double-check", "./dev-preview", "./context-catchup", "./context-handoff", "./agent-switch-handoff", "./sync-branches-from-main", "./task-eta", "./orchestrator-model-split"]
+      "description": "Skills about working with skills and agents: create a skill, codify a session, double-check, launch the current working tree for a preview, catch up and hand off, hand work to another agent, merge main into parallel branches, run implementers in parallel worktrees and merge them back, find skill candidates in past session logs, estimate a task, split models between orchestrator and subagents",
+      "skills": ["./skill-creator", "./retrospective-codify", "./double-check", "./dev-preview", "./context-catchup", "./context-handoff", "./agent-switch-handoff", "./sync-branches-from-main", "./parallel-worktree-task", "./skill-candidates-from-logs", "./task-eta", "./orchestrator-model-split"]
     },
     {
       "name": "cosense",
@@ -18,8 +18,8 @@
     {
       "name": "blog",
       "source": "./blog",
-      "description": "Blog writing skills",
-      "skills": ["./blog-review"]
+      "description": "Blog writing skills: review a Markdown article, and quote the dialogue of past Claude Code sessions in a making-of post",
+      "skills": ["./blog-review", "./session-transcript-excerpt"]
     },
     {
       "name": "gamedev",
@@ -38,6 +38,12 @@
       "source": "./security",
       "description": "Security skills: audit a repo and its git history for secrets and private information before publishing, and clean up leaks",
       "skills": ["./leak-audit"]
+    },
+    {
+      "name": "web",
+      "source": "./web",
+      "description": "Web dev skills: open a local dev server on a real phone over Tailscale, with https for pages that need a secure context",
+      "skills": ["./tailscale-device-preview"]
     }
   ]
 }

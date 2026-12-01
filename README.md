@@ -15,6 +15,7 @@ A collection of Claude Code skills (Agent Skills), distributed as a plugin marke
 /plugin install blog@takumifukasawa-agent-skills
 /plugin install security@takumifukasawa-agent-skills
 /plugin install testing@takumifukasawa-agent-skills
+/plugin install web@takumifukasawa-agent-skills
 ```
 
 Install only the categories you want, then run `/reload-plugins` (or start a new session). Plugin skills are namespaced (`/gamedev:mobile-audio-render`) and still trigger from their `description`.
@@ -74,6 +75,8 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [context-handoff](./meta/context-handoff/SKILL.md) | Before ending a session, bring docs and memory up to date and leave a resume point (repos without agent-harness) |
 | [agent-switch-handoff](./meta/agent-switch-handoff/SKILL.md) | Hand work to another agent or machine (Claude Code ↔ Codex) with one paste-ready brief, and check a received brief against the repo before resuming |
 | [sync-branches-from-main](./meta/sync-branches-from-main/SKILL.md) | Merge main into every parallel feature branch (git worktrees) one at a time and report one table; never pushes or deletes |
+| [parallel-worktree-task](./meta/parallel-worktree-task/SKILL.md) | Run implementer subagents in parallel, one git worktree each, and merge each branch back with guards (dirty main checkout, conflicts, never merge-and-remove in one go) |
+| [skill-candidates-from-logs](./meta/skill-candidates-from-logs/SKILL.md) | Count what past sessions of a project repeated (Bash commands, prompt boilerplate) and propose skills / scripts with the evidence |
 | [task-eta](./meta/task-eta/SKILL.md) | Check progress and estimate time remaining on a background Claude Code task |
 | [orchestrator-model-split](./meta/orchestrator-model-split/SKILL.md) | Split models between the orchestrator and subagents (`CLAUDE_CODE_SUBAGENT_MODEL`) and know where the default does not apply |
 
@@ -82,6 +85,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | Skill | Description |
 |---|---|
 | [blog-review](./blog/blog-review/SKILL.md) | Review a Markdown blog article for content, Japanese proofreading, and platform-format checks |
+| [session-transcript-excerpt](./blog/session-transcript-excerpt/SKILL.md) | Pull the dialogue about one piece of work out of past Claude Code session logs and quote it verbatim for a making-of post, with quote and leak checks |
 
 ### cosense
 
@@ -111,6 +115,12 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | Skill | Description |
 |---|---|
 | [leak-audit](./security/leak-audit/SKILL.md) | Audit the working tree and full git history for secrets and private names before publishing, and plan the cleanup (history rewrite, rotating secrets, re-cloning copies) |
+
+### web
+
+| Skill | Description |
+|---|---|
+| [tailscale-device-preview](./web/tailscale-device-preview/SKILL.md) | Start a dev server on a free port and open it on a real phone over Tailscale, with Tailscale Serve https for pages that need a secure context (WebGPU, camera, sensors) |
 
 ## Repository layout
 
