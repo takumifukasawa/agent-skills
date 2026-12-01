@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# After switching branches, re-link the skills (the branch may add, rename or delete some).
+# $3 = 1 for a branch checkout (0 for a file checkout). Only in the main checkout, as in post-merge.
+[ "${3:-0}" = 1 ] || exit 0
+exec "$(dirname "$0")/post-merge"

@@ -42,9 +42,12 @@ Claude Code のプロンプトで次を実行します。
 git clone https://github.com/takumifukasawa/agent-skills ~/dev/agent-skills
 cd ~/dev/agent-skills && ./install.sh            # 全スキルを $CLAUDE_CONFIG_DIR/skills/（未設定なら ~/.claude/skills/）にフラットにリンク
 DEST="/path/one /path/two" ./install.sh          # 複数の場所にリンク（2 つ目のプロファイルなど）
+DEST="/personal" DEST_WORK="/work" ./install.sh  # DEST_WORK には scope: personal のスキルを入れない
 ```
 
-スキルを追加したら `./install.sh` をもう一度実行します。毎回 `DEST=...` を打たないように、`install.sh` の隣に `.install.local.sh`（git 管理外）を置いて `DEST="..."` と書いておけば自動で読み込まれます。
+リンク先は `install.sh` の隣の `.install.local.sh`（git 管理外）に `DEST="..."`・`DEST_WORK="..."` と書いておけば自動で読み込まれます。`DEST` には全スキルを、`DEST_WORK`（仕事用のプロファイル）には frontmatter に `metadata:` / `  scope: personal` が付いたスキルを除いて入れます。付いているのは、作業の内容を個人のアカウントや公開先へ持ち出すスキル（今は blog-review・session-transcript-excerpt・vocab-add）です。実行のたびに、自分が張ったリンクのうち切れたものや不要になったものを外します。それ以外のものには触りません。Codex はプロファイルごとの `$CODEX_HOME/skills` と、全プロファイル共通の `~/.agents/skills` を読むので、プロファイルを分けるなら `$CODEX_HOME/skills` を指定します。
+
+このリポジトリの git フック（`core.hooksPath .githooks`。`install.sh` が設定）が、main の作業ツリーで pull やブランチの切り替えをしたあとに `install.sh --quiet` を回すので、新しいスキルは手作業なしで入ります。worktree からは実行しません（worktree を消すとリンクが切れるので、スクリプトが止めます）。`install.ps1` はまだ `scope` を見ません。
 
 clone せずにスキル 1 つだけコピーすることもできます（更新するときは同じコマンドをもう一度。パスにカテゴリが入る点に注意）。
 

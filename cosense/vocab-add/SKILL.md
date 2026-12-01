@@ -1,6 +1,8 @@
 ---
 name: vocab-add
 description: Cosense (Scrapbox) の語彙ストックに、手法・現象・用語の「名前」を 1 ページとして追加する。発火例 - 「語彙に入れて」「語彙に追加して」「これ Cosense に入れて」「この手法の名前を Cosense に」「vocab に足して」「add this to my Cosense vocabulary」。何かの名前が分かった直後、調べ終わった直後に使う。書式の正本は Cosense 側の「語彙の書き方」ページで、このスキルはそれを読ませてから previewEdit -> submitEdit まで通し、よくある書式事故を止める。
+metadata:
+  scope: personal
 ---
 
 # vocab-add — Cosense の語彙ストックに 1 語足す

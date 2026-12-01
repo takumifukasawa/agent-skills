@@ -25,7 +25,7 @@ When creating a new skill, place it under the right category (create a new one i
 
 ## SKILL.md conventions
 
-The frontmatter requires `name` and `description`. `compatibility` (required tools or dependencies — rarely needed) is optional.
+The frontmatter requires `name` and `description`. `compatibility` (required tools or dependencies — rarely needed) is optional. In `agent-skills`, a skill for personal use only also gets `metadata:` / `  scope: personal` (see step 2).
 
 ```markdown
 ---
@@ -77,12 +77,13 @@ Ask whether these three hold before building. If not, a memory or a one-shot ins
    - Triggering conditions (how should the user phrase things to fire it)
    - The steps, knowledge, and prohibitions for the body
    - Whether bundled files are needed (scripts, templates, references)
+   - For `agent-skills`, **may it go into a work profile?** Decide per skill, by where its output goes, not by its topic: a skill that carries the session's work into the user's personal accounts or publications (a personal notes service, a blog draft, quotes from session logs) is personal-only — add `metadata:` / `  scope: personal` to its frontmatter, and `install.sh` leaves it out of the `DEST_WORK` destinations. A skill that only works on the project in front of it (build, test, review, git) stays unmarked and goes everywhere. Ask the user when it is not clear.
 3. **Three-condition check** — confirm it solves a problem, is reproducible, and is novel. If doubtful, tell the user "a memory may be enough rather than a skill".
 4. **Generate**:
    - For `agent-skills`: create `<repo>/<category>/<name>/SKILL.md` (following the conventions above), plus a `README.ja.md` next to it: a Japanese explanation for people (what it does, when to use it, the steps in brief, prerequisites, gotchas, bundled files), opening with a note that Claude reads `SKILL.md` and this file does not affect behavior. Write only what `SKILL.md` says; if the `SKILL.md` body is already Japanese, a short summary and when-to-use is enough. The `SKILL.md` body may be English or Japanese, whichever the author maintains more easily; the `description` must include the phrases users actually type, Japanese trigger phrases included.
    - For a project-local skill: create `<project>/.claude/skills/<name>/SKILL.md` directly (no category folder, not linked via this repo's `install.sh`).
    - Create bundled files in the same directory if needed.
-5. **Make it usable**: for `agent-skills`, add the skill to its category plugin's `skills` list in `.claude-plugin/marketplace.json`, add a row to the skill tables in both `README.md` (English) and `README.ja.md` (Japanese), and run `claude plugin validate .` (the plugin is how Claude Code installs it). Reference bundled files as `${CLAUDE_SKILL_DIR}/scripts/...`. For Codex or a machine without the plugin, `./install.sh` links every skill flat into `<config dir>/skills/` (`DEST` for other profiles; never both in the same Claude profile: the skill would load twice). A project-local skill under `<project>/.claude/skills/` needs no install step.
+5. **Make it usable**: for `agent-skills`, add the skill to its category plugin's `skills` list in `.claude-plugin/marketplace.json`, add a row to the skill tables in both `README.md` (English) and `README.ja.md` (Japanese), and run `claude plugin validate .` (the plugin is how Claude Code installs it). Reference bundled files as `${CLAUDE_SKILL_DIR}/scripts/...`. For Codex or a machine without the plugin, `./install.sh` links every skill flat into `<config dir>/skills/` (`DEST` for other profiles, `DEST_WORK` for a work profile; never both in the same Claude profile: the skill would load twice). A project-local skill under `<project>/.claude/skills/` needs no install step.
 6. **Validate**:
    - Does the frontmatter `name` match the skill's directory basename?
    - Does the `description` concretely include triggering words?
