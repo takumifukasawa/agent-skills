@@ -78,6 +78,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | [skill-creator](./meta/skill-creator/README.ja.md) | 規約に沿ったスキルを対話的に作る／既存のスキルを規約に合わせる |
 | [retrospective-codify](./meta/retrospective-codify/README.ja.md) | セッション内の試行錯誤から、再利用できるスキルを取り出す |
 | [double-check](./meta/double-check/README.ja.md) | 計画や実装を独立に導き直して、本当に正しいか検算する |
+| [dev-preview](./meta/dev-preview/README.ja.md) | リポジトリの手順に従って今の作業ツリーの開発版を起動し、開いたものが本当にその作業ツリーのものか確かめる。止めるのは自分が起動したものだけ |
 | [context-catchup](./meta/context-catchup/README.ja.md) | セッション冒頭に docs・メモリ・VCS から「現在地」を読み込んで要約する（agent-harness を入れていないリポジトリ向け） |
 | [context-handoff](./meta/context-handoff/README.ja.md) | セッションを終える前に docs・メモリを最新にして、再開地点を残す（agent-harness を入れていないリポジトリ向け） |
 | [agent-switch-handoff](./meta/agent-switch-handoff/README.ja.md) | 別のエージェントやマシン（Claude Code ↔ Codex）へ、貼り付けて使える引き継ぎ文で作業を渡す。受け取る側は実態と照合してから再開する |
