@@ -69,7 +69,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [skill-creator](./meta/skill-creator/SKILL.md) | Create a skill interactively, or align an existing one with the conventions |
 | [retrospective-codify](./meta/retrospective-codify/SKILL.md) | Extract a reusable skill from the current session's trial-and-error |
 | [double-check](./meta/double-check/SKILL.md) | Independently re-derive (検算) a plan or implementation to confirm it is correct |
-| [dev-preview](./meta/dev-preview/SKILL.md) | Build and launch the current working tree using the repository’s local preview instructions |
+| [dev-preview](./meta/dev-preview/SKILL.md) | Build and launch the current working tree the way the repository says to, check that what opened really comes from this tree, and stop only what this session started |
 | [context-catchup](./meta/context-catchup/SKILL.md) | At session start, read docs, memory and VCS state into a "where are we" briefing (repos without agent-harness) |
 | [context-handoff](./meta/context-handoff/SKILL.md) | Before ending a session, bring docs and memory up to date and leave a resume point (repos without agent-harness) |
 | [agent-switch-handoff](./meta/agent-switch-handoff/SKILL.md) | Hand work to another agent or machine (Claude Code ↔ Codex) with one paste-ready brief, and check a received brief against the repo before resuming |
