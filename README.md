@@ -15,6 +15,7 @@ A collection of Claude Code skills (Agent Skills), distributed as a plugin marke
 /plugin install blog@takumifukasawa-agent-skills
 /plugin install security@takumifukasawa-agent-skills
 /plugin install testing@takumifukasawa-agent-skills
+/plugin install web@takumifukasawa-agent-skills
 ```
 
 Install only the categories you want, then run `/reload-plugins` (or start a new session). Plugin skills are namespaced (`/gamedev:mobile-audio-render`) and still trigger from their `description`.
@@ -83,6 +84,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | Skill | Description |
 |---|---|
 | [blog-review](./blog/blog-review/SKILL.md) | Review a Markdown blog article for content, Japanese proofreading, and platform-format checks |
+| [session-transcript-excerpt](./blog/session-transcript-excerpt/SKILL.md) | Pull the dialogue about one piece of work out of past Claude Code session logs and quote it verbatim for a making-of post, with quote and leak checks |
 
 ### cosense
 
@@ -112,6 +114,12 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | Skill | Description |
 |---|---|
 | [leak-audit](./security/leak-audit/SKILL.md) | Audit the working tree and full git history for secrets and private names before publishing, and plan the cleanup (history rewrite, rotating secrets, re-cloning copies) |
+
+### web
+
+| Skill | Description |
+|---|---|
+| [tailscale-device-preview](./web/tailscale-device-preview/SKILL.md) | Start a dev server on a free port and open it on a real phone over Tailscale, with Tailscale Serve https for pages that need a secure context (WebGPU, camera, sensors) |
 
 ## Repository layout
 
