@@ -40,7 +40,7 @@ DEST="/path/one /path/two" ./install.sh          # link into multiple destinatio
 DEST="/personal" DEST_WORK="/work" ./install.sh  # DEST_WORK leaves out skills marked `scope: personal`
 ```
 
-Put the destinations in a gitignored `.install.local.sh` next to `install.sh` (`DEST="..."`, `DEST_WORK="..."`); it's sourced automatically. `DEST` gets every skill; `DEST_WORK` (a work profile) gets every skill except those whose frontmatter has `metadata:` / `  scope: personal` — the ones that carry work into personal accounts or publications (currently blog-review, session-transcript-excerpt, vocab-add). Each run also removes its own links that are broken or no longer wanted, and never touches anything else in the destination. Codex reads `$CODEX_HOME/skills` per profile, plus `~/.agents/skills` shared by every profile, so list `$CODEX_HOME/skills` to keep profiles apart.
+Put the destinations in a gitignored `.install.local.sh` next to `install.sh` (`DEST="..."`, `DEST_WORK="..."`); it's sourced automatically. `DEST` gets every skill; `DEST_WORK` (a work profile) gets every skill except those whose frontmatter has `metadata:` / `  scope: personal` — the ones that carry work into personal accounts or publications (currently blog-review, session-transcript-excerpt, cosense-add). Each run also removes its own links that are broken or no longer wanted, and never touches anything else in the destination. Codex reads `$CODEX_HOME/skills` per profile, plus `~/.agents/skills` shared by every profile, so list `$CODEX_HOME/skills` to keep profiles apart.
 
 The repo's git hooks (`core.hooksPath .githooks`, set by `install.sh`) re-run `install.sh --quiet` after a pull or a branch checkout in the main checkout, so new skills appear without a manual step. Don't run it from a linked worktree: the links would break when the worktree is removed (the script refuses). `install.ps1` doesn't read `scope` yet.
 
@@ -94,7 +94,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 
 | Skill | Description |
 |---|---|
-| [vocab-add](./cosense/vocab-add/SKILL.md) | Add one term to the Cosense (Scrapbox) vocabulary stock, reading the format rules from Cosense itself |
+| [cosense-add](./cosense/cosense-add/SKILL.md) | Add a term or what you looked up to your own Cosense (Scrapbox) project as one page (or append to the existing one), reading the format rules from Cosense itself. Formerly vocab-add |
 
 ### gamedev
 

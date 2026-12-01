@@ -12,8 +12,8 @@
     {
       "name": "cosense",
       "source": "./cosense",
-      "description": "Cosense (Scrapbox) skills: add a term to your vocabulary stock",
-      "skills": ["./vocab-add"]
+      "description": "Cosense (Scrapbox) skills: add a term or what you looked up to your own Cosense project, checking for duplicates and linking neighbors",
+      "skills": ["./cosense-add"]
     },
     {
       "name": "blog",
