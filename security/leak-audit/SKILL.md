@@ -1,6 +1,6 @@
 ---
 name: leak-audit
-description: Audit a git repo for information that must not be published — secrets and tokens, credential files (.env, keys), absolute home paths, e-mail addresses, private workspace links (Slack, Google Docs, claude.ai), internal hosts, and the user's own private terms (company / product / game / teammate names) — across the working tree, the staged diff, unpushed commits AND the full git history including commit messages and author identities. Then plan the remediation (reword vs. rewrite history vs. recreate the repo, rotate secrets, and chase down copies: other clones, forks, plugin marketplace clones, caches). Use when the user says "機密情報検査", "入っちゃいけない情報を検査して", "漏れてないか確認", "公開前チェック", "public にして大丈夫?", "push して大丈夫?", "履歴に残ってない?", "社名が入ってないか", "secret scan", "leak check", "audit before making the repo public", or after something private was found already pushed.
+description: Audit a git repo for information that must not be published — secrets and tokens, credential files (.env, keys), absolute home paths, e-mail addresses, private workspace links (Slack, Google Docs, claude.ai), internal hosts, and the user's own private terms (company / product / game / teammate names) — across the working tree, the staged diff, unpushed commits AND the full git history including commit messages and author identities, and the issue / PR text already on GitHub. It also gates what an agent posts with `gh` (a PreToolUse hook for Claude Code and Codex). Then plan the remediation (reword vs. rewrite history vs. recreate the repo, rotate secrets, and chase down copies: other clones, forks, plugin marketplace clones, caches). Use when the user says "機密情報検査", "入っちゃいけない情報を検査して", "漏れてないか確認", "公開前チェック", "public にして大丈夫?", "push して大丈夫?", "履歴に残ってない?", "社名が入ってないか", "secret scan", "leak check", "audit before making the repo public", "issue に書いて大丈夫?", "issue/PR の投稿を検査", or after something private was found already pushed.
 ---
 
 # leak-audit — find what must not be published, then clean it up properly
@@ -111,8 +111,8 @@ Secret scanning and push protection are free for public repos; suggest enabling 
 settings change on the user's account — ask before changing it).
 
 The script does not see everything. Also check, by hand:
-- **GitHub-side metadata**: PR titles, bodies and branch names, issues, releases
-  (`gh pr list --state all --json number,title,headRefName,body`, `gh issue list --state all`, `gh release list`).
+- **GitHub-side metadata**: `python ${CLAUDE_SKILL_DIR}/scripts/scan.py --github` covers issue / PR titles,
+  bodies, comments, review comments and PR branch names; check releases by hand (`gh release list`).
 - **Binary metadata** beyond what the INFO list shows: `exiftool -a -G1 <file>` when installed; PSD layer names,
   Office document properties, video metadata.
 - **What screenshots show**: a desktop, notifications, browser tabs, a user name, an internal tool's UI. Look at
@@ -165,6 +165,9 @@ Read `references/remediation.md` for the full playbook. The decisions, in order:
    (the gate that matters: cherry-pick and rebase skip commit-time hooks), `commit-msg` and `pre-commit`; with
    agent-harness the pre-commit part goes into `.harness/checks.sh` instead. Plus a gitignored terms file on each
    machine that commits. Test once after installing: commit a line with a private term and see it stopped.
+   Text that never passes git (issues, PRs, comments posted by an agent with `gh`) needs the agent hook in the
+   same file ("Agent hook"): `hook.py pretool` as a PreToolUse hook for Claude Code and Codex. Before posting
+   text by hand, `scan.py --text <file>` checks it the same way.
 
 Actions that touch a remote (force push, deleting/recreating a repo) or delete local data are outward-facing and
 hard to reverse: confirm with the user before each, even mid-flow.

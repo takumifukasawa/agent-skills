@@ -17,6 +17,11 @@ MODE (pick one; run several for a full audit):
                   has not seen.
   --msg FILE      a commit message file (the commit-msg hook passes it). Comment lines and everything below the
                   scissors line are ignored, as git does.
+  --text FILE     any text about to be published outside git (an issue / PR body, a comment, a release note).
+                  Works outside a repo too (then only the generic rules run, unless --terms is given). The
+                  pre-tool hook (hook.py pretool) uses it on `gh issue|pr ... create|edit|comment` commands.
+  --github        what is already on GitHub for this repo (needs `gh`, authenticated): issue and PR titles,
+                  bodies, comments, PR review comments, PR branch names. Location is issue#N / pr#N.
 
 --terms FILE  extra regexes, one per line, case-insensitive, '#' comments. Defaults to .public-check.local in the
               repo root when it exists. Keep it out of git (gitignore it): the list itself is the private information.
@@ -33,6 +38,7 @@ Output: one block per rule with "location: text" lines. Location is file:line fo
 the GitHub web UI (those take the account's primary e-mail) -- these never fail the scan.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -115,6 +121,38 @@ def text_file_lines(path):
     return data.decode("utf-8", "replace").splitlines()
 
 
+def gh_json(*args):
+    r = subprocess.run(["gh", *args], capture_output=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise RuntimeError(f"gh {' '.join(args[:2])} failed: {r.stderr.strip()[-300:]}")
+    return json.loads(r.stdout or "[]")
+
+
+def github_lines():
+    """Issue / PR titles, bodies, comments and PR branch names, plus PR review comments, as scan lines."""
+    out = []
+
+    def add(loc, text):
+        for t in (text or "").splitlines():
+            if t.strip():
+                out.append((loc, "", t))
+
+    for kind in ("issue", "pr"):
+        fields = "number,title,body,comments" + (",headRefName" if kind == "pr" else "")
+        for it in gh_json(kind, "list", "--state", "all", "--limit", "5000", "--json", fields):
+            loc = f"{kind}#{it['number']}"
+            add(loc + ":title", it.get("title"))
+            add(loc + ":body", it.get("body"))
+            if it.get("headRefName"):
+                add(loc + ":branch", it["headRefName"])
+            for c in it.get("comments") or []:
+                add(loc + ":comment", c.get("body"))
+    for c in gh_json("api", "--paginate", "repos/{owner}/{repo}/pulls/comments",
+                     "--jq", "[.[] | {pr: (.pull_request_url | split(\"/\") | last), body}]"):
+        add(f"pr#{c['pr']}:review-comment", c.get("body"))
+    return out
+
+
 def collect(mode, rng, msg=None, refs=()):
     """Return (lines as (location, file, text), file names, revs or None)."""
     lines, files = [], []
@@ -126,6 +164,12 @@ def collect(mode, rng, msg=None, refs=()):
                 if t.strip() and not t.startswith("#"):
                     lines.append((f"COMMIT_MSG:{i}", "", t))
         return lines, files, None
+    if mode == "text":
+        for i, t in enumerate(text_file_lines(msg), 1):
+            lines.append((f"TEXT:{i}", "", t))
+        return lines, files, None
+    if mode == "github":
+        return github_lines(), files, None
     if mode == "tree":
         files = git("ls-files", "--cached", "--others", "--exclude-standard").splitlines()
         for p in files:
@@ -174,13 +218,17 @@ def main():
     g.add_argument("--history", action="store_const", const="history", dest="mode")
     g.add_argument("--range", metavar="REVS")
     g.add_argument("--msg", metavar="FILE")
+    g.add_argument("--text", metavar="FILE")
+    g.add_argument("--github", action="store_const", const="github", dest="mode")
     ap.add_argument("--terms")
     ap.add_argument("--max", type=int, default=30)
     ap.add_argument("--ref", action="append", default=[])
     ap.add_argument("--allow")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
-    mode = "range" if a.range else "msg" if a.msg else a.mode
+    mode = "range" if a.range else "msg" if a.msg else "text" if a.text else a.mode
+    if a.text:
+        a.msg = os.path.abspath(a.text)
     if a.msg:
         a.msg = os.path.abspath(a.msg)
     if a.allow:
@@ -189,10 +237,11 @@ def main():
     if a.terms:
         a.terms = os.path.abspath(a.terms)
     root = git("rev-parse", "--show-toplevel").strip()
-    if not root:
+    if root:
+        os.chdir(root)
+    elif mode != "text":
         print("not inside a git repo", file=sys.stderr)
         return 2
-    os.chdir(root)
     terms = a.terms or (".public-check.local" if os.path.exists(".public-check.local") else None)
     rules = [(n, re.compile(r, re.I | re.M), False) for n, r in RULES]
     if terms:
@@ -211,7 +260,11 @@ def main():
         with open(allow_path, encoding="utf-8") as f:
             allow = [re.compile(t.strip(), re.I) for t in f if t.strip() and not t.startswith("#")]
 
-    lines, files, revs = collect(mode, a.range, a.msg, a.ref)
+    try:
+        lines, files, revs = collect(mode, a.range, a.msg, a.ref)
+    except (RuntimeError, OSError, ValueError) as e:
+        print(f"could not collect: {e}", file=sys.stderr)
+        return 2
     skip = SKIP_FILES | ({os.path.basename(terms)} if terms else set())
     lines = [x for x in lines if os.path.basename(x[1]) not in skip]
 
