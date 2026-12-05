@@ -19,9 +19,10 @@ MODE (pick one; run several for a full audit):
                   scissors line are ignored, as git does.
   --text FILE     any text about to be published outside git (an issue / PR body, a comment, a release note).
                   Works outside a repo too (then only the generic rules run, unless --terms is given). The
-                  pre-tool hook (hook.py pretool) uses it on `gh issue|pr ... create|edit|comment` commands.
+                  pre-tool hook (hook.py pretool) uses it on `gh issue|pr ... create|edit|comment|merge` commands.
   --github        what is already on GitHub for this repo (needs `gh`, authenticated): issue and PR titles,
-                  bodies, comments, PR review comments, PR branch names. Location is issue#N / pr#N.
+                  bodies, comments, PR reviews and review comments, PR branch names. Location is
+                  issue#N / pr#N.
 
 --terms FILE  extra regexes, one per line, case-insensitive, '#' comments. Defaults to .public-check.local in the
               repo root when it exists. Keep it out of git (gitignore it): the list itself is the private information.
@@ -121,15 +122,26 @@ def text_file_lines(path):
     return data.decode("utf-8", "replace").splitlines()
 
 
-def gh_json(*args):
+def gh_out(*args):
     r = subprocess.run(["gh", *args], capture_output=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError(f"gh {' '.join(args[:2])} failed: {r.stderr.strip()[-300:]}")
-    return json.loads(r.stdout or "[]")
+    return r.stdout
+
+
+def gh_json(*args):
+    return json.loads(gh_out(*args) or "[]")
+
+
+def gh_json_lines(*args):
+    """`gh api --paginate --jq '.[] | {...}'`: one JSON object per line, whatever the number of pages (a jq
+    filter that builds an array prints one array per page, which is not one JSON document)."""
+    return [json.loads(l) for l in gh_out(*args).splitlines() if l.strip()]
 
 
 def github_lines():
-    """Issue / PR titles, bodies, comments and PR branch names, plus PR review comments, as scan lines."""
+    """Issue / PR titles, bodies, comments and PR branch names, plus PR reviews and review comments, as scan
+    lines."""
     out = []
 
     def add(loc, text):
@@ -138,7 +150,7 @@ def github_lines():
                 out.append((loc, "", t))
 
     for kind in ("issue", "pr"):
-        fields = "number,title,body,comments" + (",headRefName" if kind == "pr" else "")
+        fields = "number,title,body,comments" + (",headRefName,reviews" if kind == "pr" else "")
         for it in gh_json(kind, "list", "--state", "all", "--limit", "5000", "--json", fields):
             loc = f"{kind}#{it['number']}"
             add(loc + ":title", it.get("title"))
@@ -147,8 +159,10 @@ def github_lines():
                 add(loc + ":branch", it["headRefName"])
             for c in it.get("comments") or []:
                 add(loc + ":comment", c.get("body"))
-    for c in gh_json("api", "--paginate", "repos/{owner}/{repo}/pulls/comments",
-                     "--jq", "[.[] | {pr: (.pull_request_url | split(\"/\") | last), body}]"):
+            for r in it.get("reviews") or []:
+                add(loc + ":review", r.get("body"))
+    for c in gh_json_lines("api", "--paginate", "repos/{owner}/{repo}/pulls/comments?per_page=100",
+                           "--jq", ".[] | {pr: (.pull_request_url | split(\"/\") | last), body}"):
         add(f"pr#{c['pr']}:review-comment", c.get("body"))
     return out
 

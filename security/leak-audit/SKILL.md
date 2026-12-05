@@ -112,7 +112,7 @@ settings change on the user's account — ask before changing it).
 
 The script does not see everything. Also check, by hand:
 - **GitHub-side metadata**: `python ${CLAUDE_SKILL_DIR}/scripts/scan.py --github` covers issue / PR titles,
-  bodies, comments, review comments and PR branch names; check releases by hand (`gh release list`).
+  bodies, comments, reviews, review comments and PR branch names; check releases by hand (`gh release list`).
 - **Binary metadata** beyond what the INFO list shows: `exiftool -a -G1 <file>` when installed; PSD layer names,
   Office document properties, video metadata.
 - **What screenshots show**: a desktop, notifications, browser tabs, a user name, an internal tool's UI. Look at

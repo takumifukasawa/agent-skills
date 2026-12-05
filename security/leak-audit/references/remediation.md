@@ -165,17 +165,19 @@ gate for them. Claude Code and Codex send the same JSON, so one entry works for 
 - Codex (`$CODEX_HOME/hooks.json`, or a repo's `.codex/hooks.json`): the same `PreToolUse` entry without the
   matcher. Codex runs hooks only in a trusted project and only after each hook is trusted (`/hooks`).
 
-What it checks: `gh issue|pr|release|gist ... create|new|edit|comment|review`, and `gh api` calls that send fields.
-It scans only what gets published: the values of `--title` / `--body` / `--notes` / `-f key=value` ..., and the
-files named by `--body-file` / `-F` / `--notes-file` / `--input` / `-F key=@file` (relative to the command's cwd).
-The rest of the shell line (a `cd` into a home path, env vars) is not published and not scanned. Text piped on
+What it checks: `gh issue|pr ... create|edit|comment|review|merge|close|reopen`, `gh release create|edit`,
+`gh gist create` and `gh api` calls that send fields. It scans only what gets published: the values of `--title` /
+`--body` / `--notes` / `--subject` / `--comment` / `-f key=value` ..., and the files named by `--body-file` / `-F` /
+`--notes-file` / `--input` / `-F key=@file` and the files a gist publishes (relative to the command's cwd). Only
+the words of the `gh` command itself are read: the rest of the shell line (a `cd` into a home path, an
+`ls -t <path> &&` before it, env vars) is not published and not scanned. Text piped on
 stdin (`--body-file -`) cannot be seen: the deny reason never says "clean" for it, but it is let through, so
 prefer a file. Rules: scan.py's generic rules + that repo's `.public-check.local` + gitleaks (`gitleaks stdin`)
 when installed. On a hit the command is denied with the hits and what to change; anything else passes silently,
 and a broken payload passes (the hook must not wedge the agent).
 
 Already posted text: `python scan.py --github` (inside the repo, `gh` authenticated) scans every issue / PR title,
-body, comment, review comment and PR branch name, and reports `issue#N:body` style locations. Edit or delete the
+body, comment, review, review comment and PR branch name, and reports `issue#N:body` style locations. Edit or delete the
 hit on GitHub; edits keep a visible history on issues and PRs, so a secret still needs rotating.
 
 Other sources to close:
