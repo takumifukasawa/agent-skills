@@ -1,11 +1,13 @@
 #!/bin/sh
-# leak-audit git hook shim. Copy it into a repo (e.g. .githooks/leak-audit.sh); it holds no machine paths, so the
-# same file works on every machine, Git for Windows' sh included. It finds leak-audit's scripts/hook.py on this
-# machine and runs it:
+# leak-audit hook shim (git hooks and the agent PreToolUse hook). Copy it into a repo (e.g. .githooks/leak-audit.sh);
+# it holds no machine paths, so the same file works on every machine, Git for Windows' sh included. It finds
+# leak-audit's scripts/hook.py on this machine and runs it:
 #
 #   sh leak-audit-hook.sh pre-push "$@"       from .githooks/pre-push   (stdin passes through)
 #   sh leak-audit-hook.sh commit-msg "$1"     from .githooks/commit-msg
 #   sh leak-audit-hook.sh pre-commit          from .githooks/pre-commit, or a pre-commit check runner
+#   sh leak-audit-hook.sh pretool             as a Claude Code / Codex PreToolUse hook (JSON on stdin): gates
+#                                             issue / PR text posted with `gh`
 #
 # Where it looks, in order: $LEAK_AUDIT_DIR; <config dir>/skills/leak-audit for $CLAUDE_CONFIG_DIR and every
 # ~/.claude* directory (a symlinked or copied skill); the newest leak-audit in those directories' plugin caches.

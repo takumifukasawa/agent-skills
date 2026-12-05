@@ -148,6 +148,38 @@ git config core.hooksPath .githooks     # once per clone; git ignores hooks with
 - Speed: well under a second for a typical commit or push (scan.py over the new lines + gitleaks if installed).
   Full history and candidate extraction stay out of hooks; run the audit for those.
 
+### Agent hook: issues, PRs and comments posted with `gh`
+
+Issue and PR titles, bodies and comments never pass a git hook, and an agent writes them from the same context
+it codes in (machine identifiers, home paths, session links, private names). `hook.py pretool` is a PreToolUse
+gate for them. Claude Code and Codex send the same JSON, so one entry works for both:
+
+- Claude Code (`<config dir>/settings.json` for every project, or a repo's `.claude/settings.json`):
+
+  ```json
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [
+    { "type": "command", "command": "sh \"<leak-audit dir>/assets/leak-audit-hook.sh\" pretool", "timeout": 20 }
+  ] } ] }
+  ```
+
+- Codex (`$CODEX_HOME/hooks.json`, or a repo's `.codex/hooks.json`): the same `PreToolUse` entry without the
+  matcher. Codex runs hooks only in a trusted project and only after each hook is trusted (`/hooks`).
+
+What it checks: `gh issue|pr ... create|edit|comment|review|merge|close|reopen`, `gh release create|edit`,
+`gh gist create` and `gh api` calls that send fields. It scans only what gets published: the values of `--title` /
+`--body` / `--notes` / `--subject` / `--comment` / `-f key=value` ..., and the files named by `--body-file` / `-F` /
+`--notes-file` / `--input` / `-F key=@file` and the files a gist publishes (relative to the command's cwd). Only
+the words of the `gh` command itself are read: the rest of the shell line (a `cd` into a home path, an
+`ls -t <path> &&` before it, env vars) is not published and not scanned. Text piped on
+stdin (`--body-file -`) cannot be seen: the deny reason never says "clean" for it, but it is let through, so
+prefer a file. Rules: scan.py's generic rules + that repo's `.public-check.local` + gitleaks (`gitleaks stdin`)
+when installed. On a hit the command is denied with the hits and what to change; anything else passes silently,
+and a broken payload passes (the hook must not wedge the agent).
+
+Already posted text: `python scan.py --github` (inside the repo, `gh` authenticated) scans every issue / PR title,
+body, comment, review, review comment and PR branch name, and reports `issue#N:body` style locations. Edit or delete the
+hit on GitHub; edits keep a visible history on issues and PRs, so a secret still needs rotating.
+
 Other sources to close:
 
 - **GitHub secret scanning + push protection** (the repo's security settings page; free for public repos): GitHub
