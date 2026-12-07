@@ -62,9 +62,34 @@ RULES = [
     ("chat ID", r"<@[UW][A-Z0-9]{8,}>|<#C[A-Z0-9]{8,}|(?-i:\b[CDGUW]0[A-Z0-9]{8,10}\b)"),
     ("provenance trailer", r"cherry picked from commit [0-9a-f]{7,}"),
     ("package registry", r'"resolved":\s*"https?://[^"]+|^\s*(registry|index-url|extra-index-url)\s*=\s*https?://'),
-    ("internal host", r"https?://[a-z0-9.-]+\.(internal|local|lan|corp|intra)(:[0-9]+)?(/|$)|"
-     r"https?://(10|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9.]+"),
+    ("internal host", r"https?://[a-z0-9.-]+\.(internal|local|lan|corp|intra)(:[0-9]+)?(/|$)"),
 ]
+# Private addresses written bare (a LAN host, a Tailscale / VPN node), with or without a scheme: 10/8, 172.16/12,
+# 192.168/16, 100.64/10 (CGNAT, Tailscale), 169.254/16 (link-local) and IPv6 ULA fc00::/7. Checked one address at a
+# time, so an allowed address does not hide another one on the same line. Not reported: ranges (a.b.c.0/NN, x::/NN),
+# .0 / .255, and the emulators' host aliases. Public addresses cannot be told apart by shape: put your own servers in
+# the terms file. Loopback, 0.0.0.0 and the documentation ranges are never private, so they never hit.
+IP_RULE = "private IP address"
+IPV4 = re.compile(r"(?<![\w.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?!\w|\.\d)(/\d{1,2}(?!\d))?")
+ULA = re.compile(r"(?<![\w:])f[cd][0-9a-f]{2}:[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){1,6}(?![\w:])(/\d{1,3})?", re.I)
+IP_KNOWN = {"10.0.2.2", "10.0.3.2"}  # Android emulator / Genymotion: the host machine, the same on every PC
+
+
+def private_ips(text):
+    """(start, end, address) for each private address in text."""
+    out = []
+    for m in IPV4.finditer(text):
+        o = [int(x) for x in m.groups()[:4]]
+        if max(o) > 255 or o[3] in (0, 255) or m.group(5) or m.group(0) in IP_KNOWN:
+            continue
+        a, b = o[0], o[1]
+        if a == 10 or (a == 172 and 16 <= b <= 31) or (a == 192 and b == 168) or \
+                (a == 100 and 64 <= b <= 127) or (a == 169 and b == 254):
+            out.append((m.start(), m.end(), m.group(0)))
+    for m in ULA.finditer(text):
+        if not m.group(1):
+            out.append((m.start(), m.end(), m.group(0)))
+    return out
 # Placeholders and well-known example values: not reported by the generic rules (never applied to private terms).
 ALLOW = re.compile(
     r"noreply@|@example\.(com|org|net)|@users\.noreply\.github\.com|/Users/<|/home/<|/Users/\.\.\.|/Users/me/|"
@@ -299,6 +324,16 @@ def main():
         found = [f"{loc}:{t}" for loc, _, t in lines if rx.search(t)
                  and (private or not (ALLOW.search(t) or any(x.search(t) for x in allow)))]
         report(name, rx.pattern, found)
+
+    def ip_found(t):
+        spans = [m.span() for x in allow for m in x.finditer(t)]
+        return [ip for st, en, ip in private_ips(t) if not any(s <= st and en <= e for s, e in spans)]
+    found = []
+    for loc, _, t in lines:
+        bad = ip_found(t)
+        if bad:
+            found.append(f"{loc}: [{', '.join(bad)}] {t}")
+    report(IP_RULE, "10/8 172.16/12 192.168/16 100.64/10 169.254/16 fc00::/7", found)
     report("sensitive file name", FILE_RE.pattern,
            [p for p in files if FILE_RE.search(p) and not FILE_ALLOW.search(p)])
 

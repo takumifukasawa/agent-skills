@@ -82,7 +82,7 @@ python ${CLAUDE_SKILL_DIR}/scripts/scan.py --history [--terms FILE]
 ```
 
 Run it from inside the target repo. It reports per rule: home paths, e-mails, private workspace links, token-shaped
-secrets, `password = "..."`-style assignments, internal hosts / private IPs, ad / analytics ids (AdMob `ca-app-pub-`,
+secrets, `password = "..."`-style assignments, internal hosts, private IP addresses, ad / analytics ids (AdMob `ca-app-pub-`,
 GA `G-` / `UA-`, GTM, Meta pixel), cloud project hosts and ids (Firebase, App Engine, GCS / S3 buckets,
 `project_id`), chat ids (Slack mentions and channel ids), sensitive file names (`.env`, `id_rsa`, `*.pem`,
 `credentials.json`, ...) and private terms. `--tree` also prints INFO on metadata embedded in media files (EXIF /
@@ -90,6 +90,16 @@ XMP / PNG text / PDF info: author, GPS, software, home paths). History modes add
 ref names (branches, tags, remote branches), cherry-pick provenance lines (`(cherry picked from commit <sha>)`
 points at a private repo), lockfile registry URLs that are not the public registry, and INFO lists of commit time zones,
 author / committer identities and commits made in the GitHub web UI. Exit 1 means hits.
+
+Private IP addresses are reported even when written bare (`ssh pi@<addr>`, `HOST=<addr>`): 10/8, 172.16/12,
+192.168/16, 100.64/10 (CGNAT, used by Tailscale), 169.254/16 and IPv6 ULA fc00::/7. Ranges (`a.b.c.0/24`), `.0` /
+`.255`, loopback, the documentation ranges and the emulators' host alias (10.0.2.2) never hit. Each address is
+judged on its own:
+- **Allowed**: a regex in `.leak-audit-allow` whose match covers the address (`192\.168\.0\.10`) lets that one
+  address through; another address on the same line still hits. Only for
+  addresses that are fine to publish (a shared test device documented in the README, a default router address).
+- **Denied**: a public address cannot be told from any other by shape. Put the user's own servers' addresses in the
+  terms file (`203\.0\.113\.7`); private terms are never allowed, so these always hit.
 
 Then run the established scanners alongside it — they know hundreds of vendor token formats, scan.py knows the
 common ones plus everything that is not a token (private terms, paths, links, refs, messages):
