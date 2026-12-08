@@ -1,6 +1,6 @@
 ---
 name: game-gameplay-video
-description: Capture real GAMEPLAY VIDEO of a running web/canvas game and turn it into a finished AD VIDEO (e.g. Meta / TikTok, 800x1000 or 1080x1920, 15-30 s, with sound). Records in Chromium (canvas.captureStream + MediaRecorder -> ffmpeg) with the game's WebAudio sound and a per-frame timeline, then cuts a cut list (JSON) into the ad: speed changes, fades, a music bed, cuts and gate passes landing on the beat, loudness normalised. Also covers making the footage reproducible (seeded, fixed-step), a human-looking autopilot that always clears, and recording-only level scripts. Use when the user asks to "capture gameplay video / record the game / make an ad video / 広告動画を作りたい / 広告用の動画 / プレイ動画を撮る / ゲームプレイをキャプチャ / mp4 で録画 / カットをつないで / 音楽に合わせて / 倍速にして / 人間っぽい自動操作 / 録画用のステージ", or wants footage to edit later (After Effects etc.). Works for Phaser/PixiJS/Three.js/plain-canvas games served locally. Sibling of `game-store-assets` (store screenshots + feature graphic) and `game-icon-from-screenshot` (square app icon).
+description: Capture real GAMEPLAY VIDEO of a running web/canvas game and turn it into a finished AD VIDEO (e.g. Meta / TikTok, 800x1000 or 1080x1920, 15-30 s, with sound). Records in Chromium (canvas.captureStream + MediaRecorder -> ffmpeg) with the game's WebAudio sound and a per-frame timeline, then cuts a cut list (JSON) into the ad: speed changes, fades, a music bed, cuts and gate passes landing on the beat, loudness normalised. Also covers making the footage reproducible (seeded, fixed-step), recording a hand-played take's input and replaying it headless frame for frame, a human-looking autopilot that always clears, and recording-only level scripts. Use when the user asks to "capture gameplay video / record the game / make an ad video / 広告動画を作りたい / 広告用の動画 / プレイ動画を撮る / ゲームプレイをキャプチャ / mp4 で録画 / カットをつないで / 音楽に合わせて / 倍速にして / 人間っぽい自動操作 / 録画用のステージ", or wants footage to edit later (After Effects etc.). Works for Phaser/PixiJS/Three.js/plain-canvas games served locally. Sibling of `game-store-assets` (store screenshots + feature graphic) and `game-icon-from-screenshot` (square app icon).
 compatibility: Node + Playwright (Chromium), ffmpeg on PATH; python3 + matplotlib for the trajectory plot. The game runs on a local dev server and exposes a dev handle (e.g. window.__game).
 ---
 
@@ -82,7 +82,9 @@ Per engine (the window stays small; `captureStream` records the backing buffer):
 
 ### Modes
 
-- `manual` — you play the window by hand (headed only). Most authentic.
+- `manual` — you play the window by hand (headed only). Most authentic. Log the input of
+  every frame and the take can be **replayed headless** — same frames, other size or looks,
+  no playing again: `references/manual-replay.md`.
 - `auto` — the config's `autopilot` drives. For ads, make it *look* human and never miss —
   see `references/autopilot.md`.
 
@@ -102,6 +104,10 @@ Then the same URL is the same run — in the browser for the user to check, in t
 and in the capture. Pick a good run by **seed** (sweep a few with the probe and choose by
 measurable criteria), not by re-rolling captures. Details and gotchas:
 `references/recording-scripts.md`.
+
+The same can be done **from outside the game**, in the capture config (pin the loop's
+time, `Math.random`, the physics step and the tweens' clock; the game's files stay
+untouched) — the base for replaying a hand-played take: `references/manual-replay.md`.
 
 ## 3. Edit (`scripts/ad-edit.cjs`)
 
@@ -167,6 +173,9 @@ new gimmick arrives every ~5 s and the first is reached by ~5 s. See
   (`isnan`/`isinf` → 0, clamp) in its bright pass and when mixing history. Diagnose by
   reading back each post-process buffer (`readRenderTargetPixels`) and counting
   `0x7c00`-exponent half-floats.
+- **Recorded audio starts at the first sound** — the audio recorder writes nothing over
+  the silence at the start, so the sound runs early by that much. Delay it by (video
+  length − audio length) (`adelay`) and check against a timeline event.
 - **Losing a take on early stop** — chunks stream to disk every second; the webm master
   survives an interrupted transcode:
   ```bash
@@ -180,4 +189,5 @@ new gimmick arrives every ~5 s and the first is reached by ~5 s. See
   stop handling, transcode), the cut-list editor (speed, fades, music bed, beat-locked
   gates, loudness), the trajectory probe/plot, and the methods in `references/`.
 - **Game-specific (your config / your game)**: URL and query, `ready`, resize hooks, the
-  timeline sampler, the autopilot itself, the seed / fixed-step switches, level scripts.
+  timeline sampler, the autopilot itself, the seed / fixed-step switches (or the outside
+  lockstep and its input recorder), level scripts.
