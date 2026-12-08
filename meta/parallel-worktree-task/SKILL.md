@@ -7,7 +7,7 @@ description: The orchestrator's loop for running implementer subagents in parall
 
 An orchestrator session hands each task to a fresh implementer subagent working in its own git worktree, then merges the branches back one by one. Done by hand, every round is a long one-liner (create, brief, merge, remove, mark done) and the same accidents recur: the implementer edits the main checkout instead of its worktree, a merge stops on a conflict while the same line already deleted the branch, the orchestrator stashes changes that were really the user's. This skill is the loop with those guards built in.
 
-The opposite direction — bringing main into the parallel branches — is [sync-branches-from-main](../sync-branches-from-main/SKILL.md).
+The opposite direction — bringing each branch's base into the parallel branches — is [git-sync-from-base](../git-sync-from-base/SKILL.md); finishing an ordinary branch (merge into its base, or a PR) is [git-finish-to-base](../git-finish-to-base/SKILL.md).
 
 Scripts (run from the main checkout): `${CLAUDE_SKILL_DIR}/scripts/wt-new.sh`, `${CLAUDE_SKILL_DIR}/scripts/wt-merge.sh`. If the project uses a worktree manager CLI instead of plain `git worktree`, create and remove with that tool and keep the guards of §4 (check them by hand, or adapt the script's `git worktree remove` line).
 
@@ -19,7 +19,7 @@ Scripts (run from the main checkout): `${CLAUDE_SKILL_DIR}/scripts/wt-new.sh`, `
 ## 2. Create
 
 ```sh
-bash "${CLAUDE_SKILL_DIR}/scripts/wt-new.sh" <name> [base-branch]   # base defaults to the current branch
+bash "${CLAUDE_SKILL_DIR}/scripts/wt-new.sh" <name> [base-branch]   # base defaults to the current branch; recorded in branch.<name>.gh-merge-base
 # -> path=<worktree> branch=<branch> start_commit=<sha>
 ```
 

@@ -19,7 +19,7 @@
 - main 側の未コミットの変更は、利用者や別のエージェントのものかもしれません。動かす前に聞きます（stash や reset で消しません）。
 - マージと worktree の削除を 1 行に繋ぎません（競合で止まっても、ブランチだけ先に消えてしまうため）。
 - worktree 管理ツールを使うプロジェクトでは、作成・削除はそのツールで行い、§4 の守りだけ同じにします。
-- 逆向き（main を各ブランチへ取り込む）は [sync-branches-from-main](../sync-branches-from-main/README.ja.md) です。
+- 逆向き（各ブランチへ、切った元のブランチを取り込む）は [git-sync-from-base](../git-sync-from-base/README.ja.md)、普通のブランチを元のブランチへ入れて終わらせる（マージまたは PR）のは [git-finish-to-base](../git-finish-to-base/README.ja.md) です。
 
 ## 同梱ファイル
 - `scripts/wt-new.sh`: worktree とブランチを作り、パス・ブランチ・開始コミットを出力します。
