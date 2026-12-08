@@ -1,43 +1,43 @@
 ---
 name: task-eta
-description: Use when the user asks how much longer a background Claude Code task will take, or wants a progress/ETA check on work happening "behind the scenes" — a Bash command launched with run_in_background, or an Agent launched in the background (the default for Agent). Triggers on phrasing like "あとどれくらいで終わる?", "進捗どう?", "終わりそう?", "how much longer", "is it done yet", "check progress on the background task/agent". Explains how to inspect a running background task's live output without blocking, extract a time estimate from progress signals, and when to say "unknown" instead of guessing.
+description: "ユーザーが、バックグラウンドの Claude Code タスクがあとどれくらいで終わるかを尋ねたとき、または「裏で」動いている処理の進捗・ETA を確認したいときに使う。対象は run_in_background で起動した Bash コマンドや、バックグラウンドで起動した Agent（Agent のデフォルト）。「あとどれくらいで終わる?」「進捗どう?」「終わりそう?」「how much longer」「is it done yet」「check progress on the background task/agent」のような言い回しで発動する。実行中のバックグラウンドタスクの出力をブロックせずに確認する方法、進捗シグナルから所要時間を見積もる方法、推測せずに「不明」と答えるべき場合を説明する。"
 ---
 
 # task-eta
 
-## Two different "task" systems — don't confuse them
+## 2 種類の「タスク」を混同しない
 
-1. **Background processes** — a `Bash` command launched with `run_in_background: true`, or an `Agent` launched with `run_in_background: true` (the default). Each returns a `task_id` in its tool result when launched. Inspect these with `TaskOutput`, cancel with `TaskStop`. This skill is about these.
-2. **The planning task board** (`TaskCreate`/`TaskList`/`TaskGet`/`TaskUpdate`) — a todo list for organizing multi-step work (`pending`/`in_progress`/`completed`, dependencies). It has nothing to do with a running process's real-time progress and cannot produce an ETA.
+1. **バックグラウンドプロセス** — `run_in_background: true` で起動した `Bash` コマンド、または `run_in_background: true`（デフォルト）で起動した `Agent`。どちらも起動時のツール結果に `task_id` が返る。確認は `TaskOutput`、キャンセルは `TaskStop` で行う。このスキルが扱うのはこちら。
+2. **作業整理用のタスクボード**（`TaskCreate`/`TaskList`/`TaskGet`/`TaskUpdate`）— 複数ステップの作業を整理するための TODO リスト（`pending`/`in_progress`/`completed`、依存関係）。実行中プロセスのリアルタイムの進捗とは無関係で、ETA は出せない。
 
-If the user asks something like "あの裏で動いてるやつ、あとどれくらい？", they mean #1. Reaching for `TaskList` here is a dead end — it won't have the process at all.
+ユーザーが「あの裏で動いてるやつ、あとどれくらい？」のように聞いた場合は 1 のこと。ここで `TaskList` を使っても行き止まりで、そのプロセスはそもそも載っていない。
 
-## Step 1 — find the task_id
+## Step 1 — task_id を探す
 
-You already have it: it was returned in the tool result when you (or an earlier turn in this conversation) launched the background `Bash`/`Agent` call. Scroll back rather than guessing. There is no tool that enumerates all currently-running background processes — if the conversation was compacted and the id is genuinely lost, say so and ask the user to re-share it or restart the task, rather than fabricating one.
+task_id はすでに手元にある。自分（またはこの会話の以前のターン）がバックグラウンドの `Bash`/`Agent` を起動したときのツール結果に返っている。推測せずに会話をさかのぼって探す。現在実行中のバックグラウンドプロセスをすべて列挙するツールはない。会話が compaction されて id が本当に失われている場合は、捏造せずにその旨を伝え、ユーザーに再共有かタスクのやり直しを頼む。
 
-## Step 2 — peek without blocking
+## Step 2 — ブロックせずに覗く
 
-Call `TaskOutput` with `block: false` and a short `timeout` (e.g. `timeout: 1000`). This returns the current status/output immediately. Using `block: true` (the default) to "check" progress will instead hang until the task actually finishes — the opposite of what an ETA check needs.
+`TaskOutput` を `block: false` と短い `timeout`（例: `timeout: 1000`）で呼ぶ。これで現在のステータスと出力がすぐに返る。進捗の「確認」のつもりで `block: true`（デフォルト）を使うと、タスクが実際に終わるまで待たされる。ETA の確認に必要なこととは正反対になる。
 
-For a bash task, prefer `Read` on the output file path returned by the launch (cheaper than repeated `TaskOutput` round-trips). For a `remote_agent` task (launched with `isolation: "remote"`), the output file holds the streamed remote session output, same as bash — `Read` it directly. For a `local_agent` task specifically, use the `TaskOutput` result instead — do not `Read` its `.output` file; it's a symlink to the full subagent transcript and will overflow context.
+bash タスクでは、起動時に返った出力ファイルのパスを `Read` するほうがよい（`TaskOutput` を何度も往復するより安い）。`remote_agent` タスク（`isolation: "remote"` で起動）では、出力ファイルにリモートセッションの出力がストリームされるので、bash と同じく直接 `Read` する。`local_agent` タスクに限っては `TaskOutput` の結果を使う。その `.output` ファイルは `Read` しない。サブエージェントの全トランスクリプトへの symlink で、context があふれる。
 
-## Step 3 — estimate from progress signals
+## Step 3 — 進捗シグナルから見積もる
 
-Look for, roughly most to least reliable:
-- **Explicit progress markers** — "step 4/12", "45%", "processed 1200/5000 rows", a bounded loop counter. `elapsed ÷ progress-so-far × remaining = ETA`.
-- **Log cadence** — no explicit fraction, but lines emit at a roughly steady rate (one per file/test/item) and the total count is known or inferable (e.g. input file count seen earlier). Same math, count in place of percentage.
-- **Comparison to a prior run** — if this repeats a command whose duration you already observed this session, use that as a rough anchor.
+おおむね信頼度の高い順に探す:
+- **明示的な進捗表示** — 「step 4/12」「45%」「processed 1200/5000 rows」、上限のあるループカウンタ。`経過時間 ÷ これまでの進捗 × 残り = ETA`。
+- **ログの出る間隔** — 明示的な割合はないが、行がほぼ一定の間隔で出ていて（ファイル・テスト・項目ごとに 1 行など）、総数が分かっているか推定できる（例: 先に見た入力ファイル数）。割合の代わりに件数を使って同じ計算をする。
+- **以前の実行との比較** — このセッションですでに所要時間を見たコマンドの繰り返しなら、それをおおまかな目安にする。
 
-If none of these are available (silent process, unstructured output), say so plainly rather than inventing a number. "No progress signal in the output — it's been running N minutes, last line was X" is a better answer than a fabricated ETA.
+どれも使えない場合（何も出力しないプロセス、構造のない出力）は、数字を作らずにそのまま伝える。「出力に進捗シグナルなし。N 分経過、最後の行は X」のほうが、捏造した ETA よりよい答えになる。
 
-## Step 4 — report and avoid re-polling
+## Step 4 — 報告し、再ポーリングを避ける
 
-State elapsed time, the estimate (or "unknown" and why), and which signal it's based on. If the user is likely to ask again soon, suggest `Monitor` instead of manual re-checks — a filtered tail/poll that pushes one notification when a completion marker appears costs one setup versus repeated `TaskOutput` calls or a hand-rolled sleep loop.
+経過時間、見積もり（または「不明」とその理由）、根拠にしたシグナルを伝える。ユーザーがまたすぐ聞きそうなら、手動での再確認の代わりに `Monitor` を提案する。完了マーカーが出たときに通知を 1 回送るフィルタ付きの tail/poll は、設定 1 回で済み、`TaskOutput` を何度も呼んだり自前の sleep ループを書いたりするより安い。
 
-## Anti-patterns
+## アンチパターン
 
-- Calling `TaskOutput` with `block: true` (or its default) to "check" progress — it blocks until completion.
-- Reaching for `TaskList`/`TaskGet` — that's the todo board, unrelated to a running process.
-- Reporting a numeric ETA with no underlying signal.
-- Writing your own polling loop (`sleep` + re-check) when `Monitor` already exists for exactly this.
+- 進捗の「確認」のために `TaskOutput` を `block: true`（またはデフォルト）で呼ぶ — 完了までブロックされる。
+- `TaskList`/`TaskGet` を使う — それは TODO ボードで、実行中プロセスとは無関係。
+- 根拠となるシグナルなしに数値の ETA を報告する。
+- まさにこの用途のために `Monitor` があるのに、自前のポーリングループ（`sleep` + 再確認）を書く。
