@@ -85,7 +85,8 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | [context-catchup](./meta/context-catchup/README.ja.md) | セッション冒頭に docs・メモリ・VCS から「現在地」を読み込んで要約する（agent-harness を入れていないリポジトリ向け） |
 | [context-handoff](./meta/context-handoff/README.ja.md) | セッションを終える前に docs・メモリを最新にして、再開地点を残す（agent-harness を入れていないリポジトリ向け） |
 | [agent-switch-handoff](./meta/agent-switch-handoff/README.ja.md) | 別のエージェントやマシン（Claude Code ↔ Codex）へ、貼り付けて使える引き継ぎ文で作業を渡す。受け取る側は実態と照合してから再開する |
-| [sync-branches-from-main](./meta/sync-branches-from-main/README.ja.md) | 並行している作業ブランチ（git worktree）へ main を 1 本ずつ取り込み、結果を表で報告する。push や削除はしない |
+| [git-sync-from-base](./meta/git-sync-from-base/README.ja.md) | ブランチ（または全 worktree、親から順に）を、切った元のブランチ（main とは限らない）に追従させる。親が squash マージされた場合も扱う。push や削除はしない |
+| [git-finish-to-base](./meta/git-finish-to-base/README.ja.md) | ブランチを切った元のブランチに入れて終わらせる。先に取り込んで確認し、ローカルでマージするか、その base 宛ての PR を作る。push と削除は聞いてから |
 | [parallel-worktree-task](./meta/parallel-worktree-task/README.ja.md) | 実装役のサブエージェントを 1 体ずつ別の git worktree で並列に動かし、守り付きで取り込んで片付ける（main 側が汚れていたら止める、競合時は残す） |
 | [skill-candidates-from-logs](./meta/skill-candidates-from-logs/README.ja.md) | 過去のセッションのログから繰り返している処理（Bash コマンド、指示文の定型）を数え、スキルやスクリプトの候補を根拠付きで出す |
 | [task-eta](./meta/task-eta/README.ja.md) | 裏で動いているバックグラウンドタスクの進捗と残り時間を確かめる |
@@ -121,6 +122,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | スキル | 内容 |
 |---|---|
 | [flaky-test-triage](./testing/flaky-test-triage/README.ja.md) | 全体実行・git hook・CI・負荷のあるときだけ落ちるテストを、負荷をかけて再現させてから直す（上限の引き上げや skip で逃げない） |
+| [capture-result](./testing/capture-result/README.ja.md) | 見た目や音を作る・変える作業の結果を画像・動画・音声で撮り、変更前があれば並べて比べて、何が変わったか（意図しない変化も）を報告する |
 
 ### security
 
