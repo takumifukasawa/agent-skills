@@ -113,6 +113,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | [game-gameplay-video](./gamedev/game-gameplay-video/README.ja.md) | Web / canvas ゲームの実プレイ映像を録り、広告動画に仕上げる |
 | [version-history-update](./gamedev/version-history-update/README.ja.md) | AB の variant・分析結果・配信表などから、版ごとの変更履歴を更新する |
 | [mobile-audio-render](./gamedev/mobile-audio-render/README.ja.md) | 実機（特に Android Chrome）での音のぶつぶつと、three.js の描画の重さを切り分けて直す |
+| [three-render-pitfalls](./gamedev/three-render-pitfalls/README.ja.md) | three.js の bloom（UnrealBloomPass）が細い光の周りでチカチカする件を `StableBloom` で直し、数字で測る。シェーダーの落とし穴の早見表付き |
 | [verify-in-unity](./gamedev/verify-in-unity/README.ja.md) | Unity MCP で、実装した変更を AI 自身が Unity Editor 内で検証する |
 
 ### testing

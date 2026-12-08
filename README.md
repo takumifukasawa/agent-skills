@@ -105,6 +105,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [game-gameplay-video](./gamedev/game-gameplay-video/SKILL.md) | Capture real gameplay video of a web/canvas game and cut it into a finished ad video |
 | [version-history-update](./gamedev/version-history-update/SKILL.md) | Update a per-version changelog from the repo's version signals (AB variants, analyses, rollout tables) |
 | [mobile-audio-render](./gamedev/mobile-audio-render/SKILL.md) | Find and fix Web Audio crackle/pops on real phones (Android Chrome) and heavy three.js rendering, with on-device audio tracing over USB |
+| [three-render-pitfalls](./gamedev/three-render-pitfalls/SKILL.md) | Fix three.js bloom (UnrealBloomPass) flicker around thin lights with a drop-in StableBloom, measure flicker with numbers, and avoid common shader traps |
 | [verify-in-unity](./gamedev/verify-in-unity/SKILL.md) | Self-verify a change inside the Unity Editor via Unity MCP: compile check, play mode, driving the UI, logs/asserts/screenshots, restore |
 
 ### testing
