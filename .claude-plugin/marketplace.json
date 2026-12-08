@@ -30,8 +30,8 @@
     {
       "name": "testing",
       "source": "./testing",
-      "description": "Testing skills: find and fix tests that only fail under load, in git hooks or in CI",
-      "skills": ["./flaky-test-triage"]
+      "description": "Testing skills: find and fix tests that only fail under load, in git hooks or in CI; capture and compare what a change looks and sounds like (image, video, audio)",
+      "skills": ["./flaky-test-triage", "./capture-result"]
     },
     {
       "name": "security",

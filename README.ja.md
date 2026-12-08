@@ -120,6 +120,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | スキル | 内容 |
 |---|---|
 | [flaky-test-triage](./testing/flaky-test-triage/README.ja.md) | 全体実行・git hook・CI・負荷のあるときだけ落ちるテストを、負荷をかけて再現させてから直す（上限の引き上げや skip で逃げない） |
+| [capture-result](./testing/capture-result/README.ja.md) | 見た目や音を作る・変える作業の結果を画像・動画・音声で撮り、変更前があれば並べて比べて、何が変わったか（意図しない変化も）を報告する |
 
 ### security
 
