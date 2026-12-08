@@ -7,7 +7,7 @@
       "name": "meta",
       "source": "./meta",
       "description": "Skills about working with skills and agents: create a skill, codify a session, double-check, launch the current working tree for a preview, catch up and hand off, hand work to another agent, merge main into parallel branches, run implementers in parallel worktrees and merge them back, find skill candidates in past session logs, estimate a task, split models between orchestrator and subagents",
-      "skills": ["./skill-creator", "./retrospective-codify", "./double-check", "./dev-preview", "./context-catchup", "./context-handoff", "./agent-switch-handoff", "./sync-branches-from-main", "./parallel-worktree-task", "./skill-candidates-from-logs", "./task-eta", "./orchestrator-model-split"]
+      "skills": ["./skill-creator", "./retrospective-codify", "./double-check", "./dev-preview", "./context-catchup", "./context-handoff", "./agent-switch-handoff", "./git-sync-from-base", "./git-finish-to-base", "./parallel-worktree-task", "./skill-candidates-from-logs", "./task-eta", "./orchestrator-model-split"]
     },
     {
       "name": "cosense",

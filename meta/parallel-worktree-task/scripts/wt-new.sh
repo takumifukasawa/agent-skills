@@ -30,4 +30,6 @@ if [ -e "$path" ]; then
 fi
 mkdir -p "$root"
 git -C "$main" worktree add -q -b "$branch" "$path" "$base"
+# Record where the branch was cut from (read by gh pr create and git-sync-from-base / git-finish-to-base).
+git -C "$main" config "branch.$branch.gh-merge-base" "$base"
 echo "path=$path branch=$branch start_commit=$(git -C "$path" rev-parse --short HEAD)"
