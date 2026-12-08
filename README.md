@@ -112,6 +112,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | Skill | Description |
 |---|---|
 | [flaky-test-triage](./testing/flaky-test-triage/SKILL.md) | Reproduce under load and fix tests that only fail in the full run, in git hooks or in CI, instead of raising time-outs or skipping |
+| [capture-result](./testing/capture-result/SKILL.md) | Capture what visual or audio work produced (image, GIF, video, audio), compare it with the before state when there is one, and say what changed, unintended changes included |
 
 ### security
 
