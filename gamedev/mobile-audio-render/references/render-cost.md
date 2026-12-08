@@ -16,7 +16,7 @@ Make these switchable by URL query (e.g. `?msaa=0&ratio=1&bloomscale=0.5`) so th
 |---|---|---|
 | Pixel ratio (`setPixelRatio`) | Pixels drawn grow with the square of the ratio. Using a dense phone's ratio as is (2.75 etc.) is heavy | Capping at about 1.5 is barely visible; 1 is slightly soft |
 | Render target MSAA (`samples`) | 2x to 4x MSAA on a half-float target costs a lot of memory traffic | Thin lines get slightly jagged edges |
-| Bloom buffer resolution | Bright-pass and blur cost scale with resolution | At half, thin lights flicker more |
+| Bloom buffer resolution | Bright-pass and blur cost scale with resolution | At half, thin lights flicker more (see the `three-render-pitfalls` skill) |
 | `preserveDrawingBuffer: true` | Keeps the screen buffer every frame instead of discarding it; heavy on mobile GPUs | Leave it at the default false. If you need a screenshot, read right after drawing |
 
 Measure whether it helped rather than judging by eye: replay the same input automatically and compare frame time, or the audio thread's missed deadlines (`scripts/trace.mjs`). Leave time between runs; a hot phone makes later runs look worse.
