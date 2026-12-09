@@ -1,6 +1,6 @@
 ---
 name: capture-result
-description: Capture the result of work that changes or creates something you see or hear — a screen, UI, rendering, shader, effect, animation, scene, sound — as an image, GIF, video or audio clip, and when a "before" exists, compare the two (side by side, pixel diff, flip GIF, side-by-side video, A/B audio with loudness and spectrum). Then look at it yourself, say what changed (including changes nobody intended), and show the user one file to open. Works for web / WebGL / canvas, game engines (Unity, Unreal), native apps and simulators. Use when finishing visual or audio work, or when the user says "見た目を確認したい", "スクショ撮って", "キャプチャして", "前後を比べて", "差分を見せて", "変更前と比べて", "どう変わったか見せて", "動画で見せて", "GIF にして", "音を比べて", "ビフォーアフター", "show me what it looks like now", "capture the result", "before/after", "compare screenshots", "visual diff". Not for making ad videos or store assets (game-gameplay-video, game-store-assets).
+description: Capture the result of work that changes or creates something you see or hear — a screen, UI, rendering, shader, effect, animation, scene, sound — as an image, GIF, video or audio clip, and when a "before" exists, compare the two (side by side, pixel diff, flip GIF, side-by-side video, A/B audio with loudness and spectrum). Then look at it yourself, say what changed (including changes nobody intended), and show the user one file to open. Works for web / WebGL / canvas, game engines (Unity, Unreal), native apps and simulators. Use when finishing visual or audio work, or when the user says "見た目を確認したい", "スクショ撮って", "キャプチャして", "前後を比べて", "差分を見せて", "変更前と比べて", "どう変わったか見せて", "動画で見せて", "GIF にして", "音を比べて", "ビフォーアフター", "どこが変わったか印をつけて", "注釈をつけて", "変わったところを囲んで", "show me what it looks like now", "capture the result", "before/after", "compare screenshots", "visual diff", "annotate the changes". Not for making ad videos or store assets (game-gameplay-video, game-store-assets).
 ---
 
 # capture-result — show what the work looks and sounds like, and what changed
@@ -29,7 +29,8 @@ If the repo has `.capture-result.json`, read it first; it saves guessing:
 {
   "capture": "npm run dev -- --port {port}; open /?seed=1&t=2.0 at 1280x720, wait for 'ready' in the console",
   "before": "worktree",
-  "open": "none"
+  "open": "none",
+  "annotate": "auto"
 }
 ```
 
@@ -38,6 +39,7 @@ If the repo has `.capture-result.json`, read it first; it saves guessing:
   work), or `ask` (temporarily revert in place, with the user's yes each time).
 - `open`: `none` (default: only print the path) or `main` (open the main file with the OS viewer every time). Never
   ask "shall I open it?" each time, and do not open things unasked: the user picks this once here.
+- `annotate`: `auto` (default), `on` or `off` — whether image comparisons get the changed places marked (step 4).
 
 ## 1. Decide what to capture
 
@@ -97,6 +99,32 @@ The first `--shot` is the main one. Output goes to `<repo>/.capture-result/<time
 files are copied into `.capture-result/latest/` — a plain folder overwritten each time, so the newest result always
 has the same path. The script prints JSON with `main`, `viewer` and the report.
 
+**Annotations** (images with a before only): the side-by-side again as `<name>_annotated.png`, with the changed
+places boxed and numbered on both sides and one line of text per change. It becomes the main file; the clean
+side-by-side is always made too. Whether to annotate is decided without asking the user each time:
+
+1. The user's words this time, if any ("印をつけて", "注釈つけて" → on; "注釈なしで", "そのままで" → off).
+2. Else `annotate` in `.capture-result.json`: `on` / `off` fix it for the project.
+3. Else `auto`: pass `--annotate auto` and let the change decide. compose.py annotates when the change sits in a
+   few places of an otherwise unchanged picture (a moved button, a new badge, a stray shift: easy to miss on a
+   clean pair), and leaves it clean when the change covers most of the frame (a shader, a color grade, a redesign:
+   a box would frame everything) or is scattered all over (noise or a global change). It writes the choice and
+   the reason to `annotate_auto` in the report; say the reason in one clause when you report.
+
+When the image is annotated, write the notes: look at the annotated image and `regions` in the report, then
+compose again with one `--note` per change you will report, `--note main "1=見出しが 8px 下に移動"`. Regions
+come from pixels, so edit them:
+
+- a moved element is two regions (where it left, where it arrived): join them, `--note main "2+3=..."`;
+- a change the diff splits or misses (a subtle color shift under the threshold): give your own box,
+  `--note main "100,200,300,80=..."`;
+- speckle or a region not worth a word: leave it out. With notes, only what got a note is drawn, numbered in the
+  order given.
+
+Write the notes in the user's language, short, and mark changes nobody asked for as such ("意図しない変化"). Use
+the same numbers in the report text. Video and audio get no drawn annotations: say it in text, or compose two
+frames from the videos as an image shot and annotate that.
+
 What it makes, per shot: image → `side-by-side.png`, `diff.png` (changed pixels in red), `flip.gif`, changed
 percent and bounding box; video → `compare.mp4` (before | after), `frames.png` (four frames of each);
 audio → `ab.wav` (before, 0.5 s silence, after: one file to listen to), `waveform.png`, `spectrum.png` (before on
@@ -127,7 +155,8 @@ Compare: /…/repo/.capture-result/latest/main_side-by-side.png
 More (diff, flip, video, audio): /…/repo/.capture-result/latest/index.html
 ```
 
-- Give the absolute path of the **one main file** (motion → `compare.mp4`, sound only → `ab.wav`), then the
+- Give the absolute path of the **one main file** (motion → `compare.mp4`, sound only → `ab.wav`, annotated →
+  `<name>_annotated.png`, with the clean side-by-side's path on the next line), then the
   viewer. Do not list every file.
 - Open it only when `.capture-result.json` says `"open": "main"` (or the user asked this time): `--open` does it.
 - Sharing beyond this machine (an artifact page, a PR, a chat) only when the user asks: captures show whatever is
