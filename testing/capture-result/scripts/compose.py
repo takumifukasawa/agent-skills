@@ -13,6 +13,15 @@ a "before", numbers in report.json, and a viewer page. Run it with Pillow availa
 --out-root DIR               default: <repo>/.capture-result (added to .git/info/exclude), outside a repo
                              $TMPDIR/capture-result/<folder name>.
 --open                       open the main file with the OS viewer when done.
+--annotate [on|off|auto]     on (the default when the flag is given bare): also make NAME_annotated.png, the
+                             side-by-side with the changed regions boxed and numbered on both sides; it becomes the
+                             shot's main file. auto: only when the change is local enough for boxes to help (see
+                             should_annotate); report.json says which and why. Images only. Default off.
+--note NAME KEY=TEXT         a short note on the annotated image (implies --annotate for that shot); repeatable.
+                             KEY is a region number from report.json ("regions"), regions joined with + (2+3: a
+                             moved element is two regions), or a box X,Y,W,H of your own. With notes, only what got
+                             a note is drawn, numbered 1, 2, ... in the order given.
+--font PATH                  font for the notes (default: the first system font found that draws Japanese).
 
 Output: <out-root>/<time>_<label>/ and the same files copied into <out-root>/latest/ (a plain folder, so the path
 of the newest result never changes). latest/index.html reloads itself when a newer result is written there.
@@ -89,7 +98,160 @@ def labeled_pair(left, right, labels=("before", "after"), gap=16):
     return out
 
 
-def compare_images(after, before, out, name, ignore, threshold):
+FONT_CANDIDATES = [  # fonts that draw Japanese as well as Latin; the first one found is used
+    "/System/Library/Fonts/*W4.ttc", "/System/Library/Fonts/*W3.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+    "C:/Windows/Fonts/meiryo.ttc", "C:/Windows/Fonts/YuGothM.ttc", "C:/Windows/Fonts/msgothic.ttc",
+]
+
+
+def note_font(size, path=None):
+    import glob
+    from PIL import ImageFont
+    for pattern in ([path] if path else []) + FONT_CANDIDATES:
+        for f in sorted(glob.glob(pattern)):
+            try:
+                return ImageFont.truetype(f, size)
+            except OSError:
+                continue
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow < 10.1
+        return ImageFont.load_default()
+
+
+def find_regions(mask, limit=6):
+    """Group changed pixels into a few boxes: a coarse grid, joined across one empty cell, so a moved button is one
+    region and not a hundred specks. The largest `limit` are returned, the rest counted as `other`."""
+    from PIL import Image
+    w, h = mask.size
+    cell = max(4, min(w, h) // 80)
+    gw, gh = (w + cell - 1) // cell, (h + cell - 1) // cell
+    grid = mask.resize((gw, gh), Image.BOX).load()
+    on = {(x, y) for y in range(gh) for x in range(gw) if grid[x, y] > 0}
+    seen, boxes = set(), []
+    for start in on:
+        if start in seen:
+            continue
+        stack, cells = [start], []
+        seen.add(start)
+        while stack:
+            cx, cy = stack.pop()
+            cells.append((cx, cy))
+            for dx in (-2, -1, 0, 1, 2):
+                for dy in (-2, -1, 0, 1, 2):
+                    n = (cx + dx, cy + dy)
+                    if n in on and n not in seen:
+                        seen.add(n)
+                        stack.append(n)
+        x0, y0 = min(c[0] for c in cells) * cell, min(c[1] for c in cells) * cell
+        x1, y1 = min(w, (max(c[0] for c in cells) + 1) * cell), min(h, (max(c[1] for c in cells) + 1) * cell)
+        sub = mask.crop((x0, y0, x1, y1))
+        bb = sub.getbbox()
+        if bb:
+            boxes.append(((x0 + bb[0], y0 + bb[1], x0 + bb[2], y0 + bb[3]), sub.histogram()[255]))
+    boxes.sort(key=lambda b: -b[1])
+    total = sum(b[1] for b in boxes) or 1
+    regions = [{"id": i + 1, "box": [x0, y0, x1 - x0, y1 - y0], "changed_pixels": n,
+                "share_of_change": round(n / total * 100, 1)} for i, ((x0, y0, x1, y1), n) in enumerate(boxes[:limit])]
+    rest = boxes[limit:]
+    other = {"regions": len(rest), "changed_pixels": sum(b[1] for b in rest)} if rest else None
+    return regions, other
+
+
+def parse_notes(raw):
+    """--note NAME KEY=TEXT. KEY: a region number from report.json, several joined with + (a moved element shows up
+    as two regions, where it left and where it arrived), or a box X,Y,W,H of your own."""
+    notes = {}
+    for name, spec in raw:
+        key, sep, text = spec.partition("=")
+        key = key.strip()
+        if not sep:
+            sys.exit(f"--note {name} {spec!r}: expected N=TEXT, N+M=TEXT or X,Y,W,H=TEXT")
+        if re.fullmatch(r"\d+(\+\d+)*", key):
+            k = ("ids", [int(v) for v in key.split("+")])
+        elif re.fullmatch(r"\d+,\d+,\d+,\d+", key):
+            k = ("box", [int(v) for v in key.split(",")])
+        else:
+            sys.exit(f"--note {name} {spec!r}: the key must be N, N+M or X,Y,W,H")
+        notes.setdefault(re.sub(r"[^A-Za-z0-9._-]+", "-", name), []).append((k, text.strip()))
+    return notes
+
+
+def annotate_pair(a, b, regions, notes, font_path=None):
+    """The side-by-side with numbered boxes on both sides and a legend underneath (the note text, when given)."""
+    from PIL import Image, ImageDraw
+    # Without notes: every region, numbered as in report.json. With notes: only what was described, numbered in the
+    # order the notes were given, so the legend reads in that order.
+    by_id = {r["id"]: r["box"] for r in regions}
+    marks = []  # (number, (x0, y0, x1, y1), text)
+    if not notes:
+        marks = [(r["id"], (r["box"][0], r["box"][1], r["box"][0] + r["box"][2], r["box"][1] + r["box"][3]), "")
+                 for r in regions]
+    for i, ((kind, val), text) in enumerate(notes, 1):
+        if kind == "box":
+            x, y, w, h = val
+            if w <= 0 or h <= 0 or x + w > a.width or y + h > a.height:
+                sys.exit(f"--note {','.join(map(str, val))}=...: the box is not inside the {a.width}x{a.height} image")
+            boxes = [val]
+        else:
+            missing = [v for v in val if v not in by_id]
+            if missing:
+                sys.exit(f"--note {'+'.join(map(str, val))}=...: no region {missing[0]} "
+                         f"(report.json lists {sorted(by_id) or 'none'})")
+            boxes = [by_id[v] for v in val]
+        marks.append((i, (min(x for x, _, _, _ in boxes), min(y for _, y, _, _ in boxes),
+                          max(x + w for x, _, w, _ in boxes), max(y + h for _, y, _, h in boxes)), text))
+    gap, bar = 16, 36
+    size = max(14, min(a.width, 2400) // 60)
+    font = note_font(size, font_path)
+    big = note_font(22, font_path)
+    line = int(size * 1.6)
+    legend = [m for m in marks if m[2]]
+    foot = (len(legend) * line + 16) if legend else 0
+    W, H = b.width + gap + a.width, max(a.height, b.height) + bar
+    out = Image.new("RGB", (W, H + foot), (24, 24, 24))
+    out.paste(b, (0, bar)), out.paste(a, (b.width + gap, bar))
+    d = ImageDraw.Draw(out)
+    d.text((8, 6), "before", fill=(230, 230, 230), font=big)
+    d.text((b.width + gap + 8, 6), "after", fill=(230, 230, 230), font=big)
+    stroke = max(2, a.width // 400)
+    pad = stroke * 2
+    yellow, ink = (255, 212, 0), (20, 20, 20)
+    for num, (x0, y0, x1, y1), _ in marks:
+        for ox in (0, b.width + gap):
+            box = (ox + x0 - pad, bar + y0 - pad, ox + x1 + pad, bar + y1 + pad)
+            d.rectangle(box, outline=ink, width=stroke + 2)
+            d.rectangle(box, outline=yellow, width=stroke)
+            tag = str(num)
+            tw, th = d.textbbox((0, 0), tag, font=font)[2:]
+            tx, ty = box[0], box[1] - th - 8 if box[1] - th - 8 >= bar else box[3] + 2
+            d.rectangle((tx, ty, tx + tw + 10, ty + th + 6), fill=yellow)
+            d.text((tx + 5, ty + 1), tag, fill=ink, font=font)
+    y = H + 8
+    for num, _, text in legend:
+        d.text((12, y), f"{num}  {text}", fill=(235, 235, 235), font=font)
+        y += line
+    return out, [{"id": num, "box": [x0, y0, x1 - x0, y1 - y0], "note": text} for num, (x0, y0, x1, y1), text in marks]
+
+
+def should_annotate(regions, other, size):
+    """auto: boxes help when the change sits in a few places of an otherwise unchanged picture. They do not when it
+    covers most of the frame (a shader, a color grade, a redesign: the box would frame everything) or is scattered
+    in many specks (noise, or a global change): there the clean picture says more."""
+    if not regions:
+        return False, "nothing changed"
+    count = len(regions) + (other["regions"] if other else 0)
+    if count > 12:
+        return False, f"{count} scattered regions: a global change or noise"
+    area = sum(r["box"][2] * r["box"][3] for r in regions) / (size[0] * size[1]) * 100
+    if area > 35:
+        return False, f"the changed regions cover {area:.0f}% of the frame"
+    return True, f"{count} local region(s) covering {area:.1f}% of the frame"
+
+
+def compare_images(after, before, out, name, ignore, threshold, annotate="off", notes=(), font=None):
     from PIL import Image, ImageChops
     a, b, note = load_pair(after, before)
     a.save(os.path.join(out, f"{name}_after.png")), b.save(os.path.join(out, f"{name}_before.png"))
@@ -111,11 +273,23 @@ def compare_images(after, before, out, name, ignore, threshold):
     w = fb.width
     lb.crop((0, 0, w, lb.height)).save(os.path.join(out, f"{name}_flip.gif"), save_all=True, duration=700, loop=0,
                                        append_images=[la.crop((0, 0, w, la.height))])
+    regions, other = find_regions(mask)
     rep = {"kind": "image", "changed_percent": round(changed, 3), "threshold": threshold,
-           "changed_bbox": list(bbox) if bbox else None, "size": list(a.size), "ignored": ignore}
+           "changed_bbox": list(bbox) if bbox else None, "regions": regions, "size": list(a.size), "ignored": ignore}
+    if other:
+        rep["regions_other"] = other
     if note:
         rep["note"] = note
-    return f"{name}_side-by-side.png", rep
+    main = f"{name}_side-by-side.png"
+    if annotate == "auto" and not notes:
+        ok, why = should_annotate(regions, other, a.size)
+        rep["annotate_auto"] = {"annotated": ok, "why": why}
+        annotate = "on" if ok else "off"
+    if annotate == "on" or notes:
+        img, rep["annotations"] = annotate_pair(a, b, regions, list(notes), font)
+        img.save(os.path.join(out, f"{name}_annotated.png"))
+        main = f"{name}_annotated.png"
+    return main, rep
 
 
 def single_image(after, out, name):
@@ -275,6 +449,8 @@ def viewer_section(name, main, rep, files):
     e = html.escape
     parts = [f"<h2>{e(name)}</h2>"]
     has = lambda f: f in files  # noqa: E731
+    if rep["kind"] == "image" and has(f"{name}_annotated.png"):
+        parts.append(f'<img src="{e(name)}_annotated.png">')
     if rep["kind"] == "image" and has(f"{name}_before.png"):
         parts.append(f'<p>changed {rep["changed_percent"]}% {e(rep.get("note", ""))}</p>'
                      f'<p>drag: before | after</p><div class="slider" id="s-{e(name)}">'
@@ -319,7 +495,11 @@ def main():
     ap.add_argument("--threshold", type=int, default=8)
     ap.add_argument("--out-root")
     ap.add_argument("--open", action="store_true")
+    ap.add_argument("--annotate", nargs="?", const="on", default="off", choices=["on", "off", "auto"])
+    ap.add_argument("--note", nargs=2, action="append", default=[], metavar=("NAME", "KEY=TEXT"))
+    ap.add_argument("--font")
     a = ap.parse_args()
+    notes = parse_notes(a.note)
     ignore = [tuple(int(v) for v in s.split(",")) for s in a.ignore]
     root, exclude = out_root(a.out_root)
     if exclude:
@@ -328,9 +508,15 @@ def main():
         if "/.capture-result/" not in lines:
             with open(exclude, "a", encoding="utf-8") as f:
                 f.write("\n/.capture-result/\n")
+    shot_names = {re.sub(r"[^A-Za-z0-9._-]+", "-", sh[0]) for sh in a.shot}
+    if set(notes) - shot_names:
+        sys.exit(f"--note for {', '.join(sorted(set(notes) - shot_names))}: no --shot has that name")
     now = datetime.datetime.now()
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", a.label).strip("-") or "result"
-    out = os.path.join(root, f"{now:%Y%m%d-%H%M%S}_{slug}")
+    out, n = os.path.join(root, f"{now:%Y%m%d-%H%M%S}_{slug}"), 1
+    while os.path.exists(out):  # a re-run within the same second (e.g. again with --note)
+        n += 1
+        out = os.path.join(root, f"{now:%Y%m%d-%H%M%S}_{slug}-{n}")
     os.makedirs(out)
 
     report, sections, main_file = {"label": a.label, "time": now.isoformat(timespec="seconds"), "shots": {}}, [], None
@@ -344,8 +530,8 @@ def main():
         if ib and ib["kind"] != ia["kind"]:
             sys.exit(f"{name}: before is {ib['kind']}, after is {ia['kind']}")
         if ia["kind"] == "image":
-            m, rep = compare_images(after, before, out, name, ignore, a.threshold) if before else \
-                single_image(after, out, name)
+            m, rep = compare_images(after, before, out, name, ignore, a.threshold, a.annotate,
+                                    notes.pop(name, ()), a.font) if before else single_image(after, out, name)
         elif ia["kind"] == "video":
             m, rep = compare_videos(after, before, out, name, ia, ib) if before else single_video(after, out, name, ia)
         else:
@@ -357,6 +543,8 @@ def main():
         files = set(os.listdir(out))
         sections.append(viewer_section(name, m, rep, files))
     report["main"] = main_file
+    if notes:  # a note for a shot that is not an image comparison would be dropped without a word
+        sys.exit(f"--note for {', '.join(notes)}: notes go on image comparisons (a shot with a before) only")
 
     with open(os.path.join(out, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
