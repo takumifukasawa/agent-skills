@@ -51,9 +51,11 @@ RULES = [
     ("e-mail", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]*[A-Za-z]{2,}"),
     ("private workspace link", r"[a-z0-9-]+\.slack\.com/archives|claude\.ai/(artifact/|chat/|code/session)|"
      r"docs\.google\.com/|drive\.google\.com/|notion\.so/|atlassian\.net/|[a-z0-9-]+\.zoom\.us/j/"),
-    ("secret", r"sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}|gh[ousr]_[A-Za-z0-9]{20,}|"
-     r"github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|"
-     r"BEGIN [A-Z ]*PRIVATE KEY|hooks\.slack\.com/services/"),
+    # Token prefixes must not follow a letter or digit: a hyphenated file name whose first word ends in "sk"
+    # ("task", "desk") followed by a long name would otherwise match the "sk-" key pattern.
+    ("secret", r"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}|"
+     r"gh[ousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|"
+     r"AIza[0-9A-Za-z_-]{35})|BEGIN [A-Z ]*PRIVATE KEY|hooks\.slack\.com/services/"),
     ("credential assignment", r"""(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["'][^"'\s]{8,}"""),
     ("ad / analytics ID", r"ca-app-pub-\d{16}|(?-i:\b(G-[A-Z0-9]{10}|UA-\d{4,10}-\d{1,4}|GTM-[A-Z0-9]{6,8}|AW-\d{9,11})\b)|"
      r"fbq\(\s*['\"]init['\"]\s*,\s*['\"]\d{15,16}"),
