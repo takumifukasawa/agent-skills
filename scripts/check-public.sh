@@ -26,7 +26,8 @@ RULES=(
   'home path|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\'
   'e-mail|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]*[A-Za-z]{2,}'
   'private workspace link|[a-z0-9-]+\.slack\.com/archives|claude\.ai/(artifact|code/session|chat)/|docs\.google\.com/|drive\.google\.com/'
-  'secret|sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY'
+  # token prefixes must not follow a letter or digit, so a name like "task-<long-name>" is not an "sk-" key
+  'secret|(^|[^A-Za-z0-9])(sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})|BEGIN [A-Z ]*PRIVATE KEY'
 )
 # Lines allowed to match the generic rules: placeholders and well-known example addresses.
 ALLOW='noreply@|@example\.(com|org)|@users\.noreply\.github\.com|/Users/<|/home/<|/Users/\.\.\.|/Users/me/|/home/user/|\\Users\\me\\'
