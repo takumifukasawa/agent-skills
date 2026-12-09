@@ -1,6 +1,6 @@
 ---
 name: git-finish-to-base
-description: Finish a branch into the branch it was cut from — its base, often not main (stacked branches, branches cut from develop or another feature). Establishes the base, syncs the base in first and runs the project's check, then either merges the branch into the base locally (--no-ff, in whichever worktree has the base checked out) or opens a pull request against the base. Asks before pushing a base or deleting the branch; never merges a pull request. Use when the user says "元のブランチにマージして", "切った元にマージして", "親ブランチに戻して", "main にマージして", "PR を作って", "元のブランチ向けに PR を作って", "親ブランチ宛てに PR", "draft で PR を作って", "このブランチを終わらせて", "merge this into its base", "merge back into the parent branch", "open a PR against the parent", "create a pull request", "finish this branch".
+description: Finish a branch into the branch it was cut from — its base, often not main (stacked branches, branches cut from develop or another feature). Establishes the base, syncs the base in first and runs the project's check, then either merges the branch into the base locally (--no-ff, in whichever worktree has the base checked out) or opens a pull request against the base. Asks before pushing a base or deleting the branch; never merges a pull request. Use when the user says "元のブランチにマージして", "切った元にマージして", "親ブランチに戻して", "main にマージして", "PR を作って", "元のブランチ向けに PR を作って", "親ブランチ宛てに PR", "draft で PR を作って", "このブランチを終わらせて", "コミットしてから PR を作って", "commit してマージして", "merge this into its base", "merge back into the parent branch", "open a PR against the parent", "create a pull request", "finish this branch".
 ---
 
 # git-finish-to-base — merge a branch into its base, or open a PR against it
@@ -28,10 +28,11 @@ bash "${CLAUDE_SKILL_DIR}/../git-sync-from-base/scripts/base-branch.sh" [--base 
 Read the result as `git-sync-from-base` §1 says: on `candidates=` (exit 2) ask; on an inferred source (`nearest`, `reflog`, `default`) say which base and why in one line, and record it once confirmed (`--base <name> --record`). The PR's base and the merge target both come from here, so a wrong base here is a PR against the wrong branch.
 
 Also stop when:
-- the branch has uncommitted changes: they are not part of what would be finished; ask whether to commit them (and what) or leave them;
 - `ahead=0`: the base already has everything; there is nothing to finish.
 
 ## 2. Sync and check
+
+First the branch's uncommitted changes, if any: commit them or stop, as `git-sync-from-base` §6 says. Uncommitted edits are not part of what would be merged or pushed, so finishing without them would leave out work the user thinks is in.
 
 If `behind > 0`, merge the base into the branch as `git-sync-from-base` §2 does (merge, not rebase; resolve only mechanical conflicts; regenerate lockfiles), including §3 when the base itself has landed. Then run the project's check on the branch. Don't finish a branch whose check fails: report it and stop.
 

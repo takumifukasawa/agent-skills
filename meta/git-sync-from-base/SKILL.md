@@ -1,6 +1,6 @@
 ---
 name: git-sync-from-base
-description: Bring a branch up to date with the branch it was cut from — its base, which is often not main (stacked branches, a feature branch cut from another feature or a release branch). Finds the base (the user's word, branch.<b>.gh-merge-base, the open PR's base, else the nearest branch; asks when two are equally near), merges it in, handles a base that was squash-merged and deleted, and can do every parallel worktree in turn, parents before children, ending with one table. Never pushes, never deletes branches or worktrees. Use when the user says "元のブランチを取り込んで", "切った元を取り込んで", "親ブランチに追従して", "main を取り込んで", "develop を取り込んで", "各ブランチに main をマージして", "worktree を最新にして", "親がマージされたので追従して", "sync with the base branch", "merge the parent branch in", "update my branch from main", "update my worktrees".
+description: Bring a branch up to date with the branch it was cut from — its base, which is often not main (stacked branches, a feature branch cut from another feature or a release branch). Finds the base (the user's word, branch.<b>.gh-merge-base, the open PR's base, else the nearest branch; asks when two are equally near), merges it in, handles a base that was squash-merged and deleted, and can do every parallel worktree in turn, parents before children, ending with one table. Never pushes, never deletes branches or worktrees. Use when the user says "元のブランチを取り込んで", "切った元を取り込んで", "親ブランチに追従して", "main を取り込んで", "develop を取り込んで", "コミットしてから main を取り込んで", "各ブランチに main をマージして", "worktree を最新にして", "親がマージされたので追従して", "sync with the base branch", "merge the parent branch in", "update my branch from main", "update my worktrees".
 ---
 
 # git-sync-from-base — merge the base branch into a branch
@@ -28,7 +28,7 @@ It prints `base=`, `source=`, `fork_point=`, `ahead=`, `behind=`, looking in thi
 
 In the branch's worktree (never switch the branch of a worktree another session is using):
 
-1. If the worktree has uncommitted changes, stop and report them. Don't stash or commit someone's half-done work: another session may be editing it, and a stash it doesn't know about looks like lost work.
+1. If the worktree has uncommitted changes, handle them as §6 says before merging: commit them, or stop.
 2. `git merge --no-edit <base>`. Merge, don't rebase: you can't tell whether the branch was pushed or whether another branch builds on its commits, and a rebase rewrites both.
 3. On conflict:
    - Resolve it yourself only when both sides' intent is obvious and mechanical: import lists, two additions to the same table or index, append-only docs (changelogs, handoff notes). Then commit the merge.
@@ -71,6 +71,19 @@ git worktree list --porcelain | sed -n 's/^branch refs\/heads\///p'
 | feature-d | main | skipped | — | 4 uncommitted changes |
 
 End by saying that nothing was pushed, and list the clean-up candidates.
+
+## 6. Uncommitted changes
+
+Merging into a tree with uncommitted edits mixes the merge with them, and a `merge --abort` cannot separate the two again. So before a merge (or a finish, in `git-finish-to-base`), the tree is clean: commit the changes first, or stop. Decide from the situation; ask only when it does not say:
+
+- **The user asked to commit first** ("コミットしてから", "commit してから", "全部 commit して", "commit して PR"): commit, then continue.
+- **They are this session's own edits for this branch's work**, at a point where they work (they build, or the check passes), and nothing else is in the tree: commit them, then continue, and list the commits in the report. Finishing or syncing the branch is what the user asked for, and the work is part of the branch.
+- **Anything else**: files this session did not edit, a session that cannot tell who made them (a fresh one, another session's worktree), or own edits left half-done. Stop, show `git status --short`, and ask once: commit them and continue, or leave them and stop. Never stash, reset or discard them: another session may be editing them, and a stash it doesn't know about looks like lost work. In a run over several worktrees (§4), skip that one and put it in the table.
+
+Committing:
+- Stage by path, not `git add -A`. Leave out what looks machine-local (backups such as `*.bak*`, logs, `.env` and other secrets, editor files, build or capture output) and name what you left out.
+- Unrelated changes go in separate commits. Write messages in the project's style (`git log --oneline -10`), and follow its rules for commits (`AGENTS.md` / `CLAUDE.md`).
+- Leave the hooks on; never `--no-verify`. If a hook fails, fix the cause and commit again.
 
 ## Project-specific settings
 
