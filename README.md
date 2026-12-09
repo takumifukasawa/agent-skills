@@ -127,6 +127,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | Skill | Description |
 |---|---|
 | [tailscale-device-preview](./web/tailscale-device-preview/SKILL.md) | Start a dev server on a free port and open it on a real phone over Tailscale, with Tailscale Serve https for pages that need a secure context (WebGPU, camera, sensors) |
+| [design-system-guide](./web/design-system-guide/SKILL.md) | Write an app's design rules as one doc from its code (tokens for light and dark, measured contrast, components, do and don't), turn the machine-checkable rules into checks (no raw colors or radii), and show tokens and every component as an HTML sample |
 
 ## Repository layout
 

@@ -135,6 +135,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | スキル | 内容 |
 |---|---|
 | [tailscale-device-preview](./web/tailscale-device-preview/README.ja.md) | dev サーバーを空いているポートで起動し、Tailscale 経由で実機から開く。secure context が要るページ（WebGPU・カメラ・センサー）は Tailscale Serve の https で |
+| [design-system-guide](./web/design-system-guide/README.ja.md) | アプリのデザインの決まりを、コードから 1 つの doc にまとめる(ライトとダークのトークン、測ったコントラスト、component、やること・やらないこと)。機械で判定できる決まり(色・角丸の直書きなど)を検査にし、トークンと全部の部品を並べた HTML の見本を作る |
 
 ## リポジトリの構成
 
