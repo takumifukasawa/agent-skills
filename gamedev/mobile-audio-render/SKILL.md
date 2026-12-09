@@ -90,7 +90,7 @@ Method: record the master output while playing (`MediaStreamAudioDestinationNode
 
 1. **With post-processing (EffectComposer), set the canvas `antialias: false`.** The scene is drawn into the composer's render target, so canvas MSAA only smooths one full-screen quad.
 2. **Cap the pixel ratio** (`setPixelRatio`) around 1.5. Pixels drawn grow with its square.
-3. Let a URL query lower the **render target MSAA** (`samples`) and the **bloom resolution**. Half-resolution bloom makes thin lights flicker more.
+3. Let a URL query lower the **render target MSAA** (`samples`) and the **bloom resolution**. Half-resolution bloom makes thin lights flicker more (bloom flicker itself: the `three-render-pitfalls` skill).
 4. Do not set `preserveDrawingBuffer: true`.
 5. Measure, do not judge by eye: replay the same input automatically and compare frame time or missed audio deadlines (step 3).
 

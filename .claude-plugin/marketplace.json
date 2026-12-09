@@ -24,8 +24,8 @@
     {
       "name": "gamedev",
       "source": "./gamedev",
-      "description": "Game dev skills: app icon, store assets, gameplay and ad video, version history, audio crackle and render cost on phones, self-verification in the Unity Editor",
-      "skills": ["./game-icon-from-screenshot", "./game-store-assets", "./game-gameplay-video", "./version-history-update", "./mobile-audio-render", "./verify-in-unity"]
+      "description": "Game dev skills: app icon, store assets, gameplay and ad video, version history, audio crackle and render cost on phones, three.js bloom flicker and shader pitfalls, self-verification in the Unity Editor",
+      "skills": ["./game-icon-from-screenshot", "./game-store-assets", "./game-gameplay-video", "./version-history-update", "./mobile-audio-render", "./three-render-pitfalls", "./verify-in-unity"]
     },
     {
       "name": "testing",
