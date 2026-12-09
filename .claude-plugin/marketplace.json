@@ -42,8 +42,8 @@
     {
       "name": "web",
       "source": "./web",
-      "description": "Web dev skills: open a local dev server on a real phone over Tailscale, with https for pages that need a secure context",
-      "skills": ["./tailscale-device-preview"]
+      "description": "Web dev skills: open a local dev server on a real phone over Tailscale, with https for pages that need a secure context; write an app design system doc from its code, check the rules a machine can judge, and show tokens and components as a page",
+      "skills": ["./tailscale-device-preview", "./design-system-guide"]
     }
   ]
 }
