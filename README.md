@@ -77,6 +77,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [context-catchup](./meta/context-catchup/SKILL.md) | At session start, read docs, memory and VCS state into a "where are we" briefing (repos without agent-harness) |
 | [context-handoff](./meta/context-handoff/SKILL.md) | Before ending a session, bring docs and memory up to date and leave a resume point (repos without agent-harness) |
 | [agent-switch-handoff](./meta/agent-switch-handoff/SKILL.md) | Hand work to another agent or machine (Claude Code ↔ Codex) with one paste-ready brief, and check a received brief against the repo before resuming |
+| [send-to-session](./meta/send-to-session/SKILL.md) | Send another running session (Claude Code, or Codex via the clipboard) a self-contained message: a status, a task, findings, or "stop / wait"; follow up by content |
 | [git-sync-from-base](./meta/git-sync-from-base/SKILL.md) | Bring a branch (or every worktree, parents first) up to date with the branch it was cut from (not always main); handles a squash-merged parent; never pushes or deletes |
 | [git-finish-to-base](./meta/git-finish-to-base/SKILL.md) | Finish a branch into the branch it was cut from: sync and check first, then merge locally or open a PR against that base; asks before pushing or deleting |
 | [parallel-worktree-task](./meta/parallel-worktree-task/SKILL.md) | Run implementer subagents in parallel, one git worktree each, and merge each branch back with guards (dirty main checkout, conflicts, never merge-and-remove in one go) |
