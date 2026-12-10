@@ -86,6 +86,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | [context-handoff](./meta/context-handoff/README.ja.md) | セッションを終える前に docs・メモリを最新にして、再開地点を残す（agent-harness を入れていないリポジトリ向け） |
 | [agent-switch-handoff](./meta/agent-switch-handoff/README.ja.md) | 別のエージェントやマシン（Claude Code ↔ Codex）へ、貼り付けて使える引き継ぎ文で作業を渡す。受け取る側は実態と照合してから再開する |
 | [send-to-session](./meta/send-to-session/README.ja.md) | 動いている別のセッション（Claude Code、Codex はクリップボード経由）に、それだけで動ける1通で状況の共有・作業の依頼・結果・「止まって」を送る。あとの動きは内容で決める |
+| [summarize-answer](./meta/summarize-answer/README.ja.md) | 頼まれたときに、AI 自身の回答を3行ほどに要約する。結果・ユーザー待ちのこと・大事な注意を残し、足さない・弱めない |
 | [git-sync-from-base](./meta/git-sync-from-base/README.ja.md) | ブランチ（または全 worktree、親から順に）を、切った元のブランチ（main とは限らない）に追従させる。親が squash マージされた場合も扱う。push や削除はしない |
 | [git-finish-to-base](./meta/git-finish-to-base/README.ja.md) | ブランチを切った元のブランチに入れて終わらせる。先に取り込んで確認し、ローカルでマージするか、その base 宛ての PR を作る。push と削除は聞いてから |
 | [parallel-worktree-task](./meta/parallel-worktree-task/README.ja.md) | 実装役のサブエージェントを 1 体ずつ別の git worktree で並列に動かし、守り付きで取り込んで片付ける（main 側が汚れていたら止める、競合時は残す） |
