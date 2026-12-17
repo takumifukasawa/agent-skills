@@ -1,19 +1,19 @@
 ---
 name: game-store-assets
 description: >-
-  Make a game's Google Play store listing: the promo FEATURE GRAPHIC (1024x500)
-  and phone/tablet SCREENSHOTS captured from the real game running in headless
-  Chromium, plus the listing TEXT (short / full description). Use when the user
-  asks to "make store images / store assets / Play Store screenshots / feature
-  graphic / store description / ストア画像 / スクショ(スクリーンショット)一式 /
-  フィーチャーグラフィック / 簡単な説明 / 詳しい説明 / Play Console の説明文", or to
-  capture many gameplay screenshots to choose from. Also builds a PICKER page
-  (an Artifact with checkboxes, per-section comments and copy buttons) so the
-  user ticks the store set -- screenshots, feature graphic, listing text, and
-  app icon candidates too ("選定用の artifact", "チェックして選びたい",
-  "アイコンも一緒に選びたい"). Works for Phaser/PixiJS/Three.js/plain-canvas games
-  served locally. Sibling of `game-icon-from-screenshot` (that one makes the
-  square app icon; its candidates can go in this picker). Not for
+  Make a game's store listing from the real game running in headless Chromium:
+  phone/tablet SCREENSHOTS, the promo FEATURE GRAPHIC (1024x500), the listing
+  TEXT (short / full description) and the display NAME; also the smaller set for
+  a WEB-ONLY release (intro page). Use when the user asks for "store images /
+  store assets / Play Store screenshots / feature graphic / store description /
+  ストア画像 / スクショ(スクリーンショット)一式 / フィーチャーグラフィック /
+  簡単な説明 / 詳しい説明 / Play Console の説明文 / ゲーム名の候補 / Web だけで出す素材 /
+  紹介ページの画像と説明文", or many gameplay screenshots to choose from. Also
+  builds a PICKER page (an Artifact with checkboxes, comments and copy buttons)
+  to tick the set, app icon candidates included ("選定用の artifact",
+  "チェックして選びたい", "アイコンも一緒に選びたい"). Works for
+  Phaser/PixiJS/Three.js/plain-canvas games served locally. Sibling of
+  `game-icon-from-screenshot` (makes the square app icon). Not for
   hand-drawn/from-scratch promo art.
 compatibility: >-
   Requires Playwright + Chromium (headless is fine, but keep the capture
@@ -39,11 +39,17 @@ Three deliverables:
    frame (`screenshots.cjs` with a landscape `target`) or a frame + title
    composition (`scripts/feature_graphic.py`). Ask which; default to full-bleed
    for mood-driven games.
-3. **Listing text** — short + full description: read
-   `references/listing-text.md` (limits, tone, what not to claim, the
-   "AI-generated assets" form question).
+3. **Listing text** — name, short + full description: read
+   `references/listing-text.md` (choosing a name, limits, tone, what not to
+   claim, the "AI-generated assets" form question).
 
 For store size requirements + presets read `references/play-store-sizes.md`.
+**Publishing on the web only** (no store): read `references/web-listing.md`
+first -- the set is smaller (no feature graphic, one description).
+
+**Settle the display name early** -- the listing text, the page `<title>` and
+the URL all depend on it, and a working title tends to survive until the day of
+publishing.
 
 ## Workflow: many candidates → the user picks
 
@@ -88,6 +94,12 @@ What the page does (all from the spec, nothing game-specific in the template):
 - **Comments as instructions** — a comment box per group (`noteKey`) plus one
   overall "全体への指示". Users write instructions there ("2 案目の最後の行は
   いらない", a Japanese draft to edit and translate) and say "保存しました".
+- **More rounds** — `build_picker.py picker.json picker.html --add
+  round2/group.json` puts new candidates above the old ones, moves the
+  recommendation to them and keeps the numbers the user has already seen.
+- **Naming items to the user** — read the number off the list the build prints
+  (`E02  low-1-close  low-1-close.png`). Counting in your head pointed a user at
+  the wrong image.
 - **choices** — small yes/no radios (title text on the feature graphic or not).
 - Everything is saved to one db document (`doc`, default `picks/current`); read
   it with `ArtifactData` (`action: "get", collection: "picks", doc_id: "current"`
