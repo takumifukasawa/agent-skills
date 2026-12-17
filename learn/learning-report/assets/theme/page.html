@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
+</head>
+<body class="page">
+<header class="doc-header">
+  <a class="back" href="index.html">← Library</a>
+  <p class="meta"><span class="date">{{date}}</span> <span class="kind">{{kind}}</span> <span class="project">{{project}}</span></p>
+  <h1>{{title}}</h1>
+  <p class="summary">{{summary}}</p>
+  <p class="tags">{{tags}}</p>
+</header>
+<div class="layout">
+  <nav class="toc">{{toc}}</nav>
+  <main class="doc">{{body}}</main>
+</div>
+<footer><a href="{{source}}">Markdown source</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/common.min.js"></script>
+<script type="module">
+  if (window.hljs) document.querySelectorAll('pre code:not(.language-mermaid)').forEach(el => hljs.highlightElement(el));
+  const blocks = document.querySelectorAll('pre code.language-mermaid');
+  if (blocks.length) {
+    blocks.forEach(el => { const d = document.createElement('div'); d.className = 'mermaid'; d.textContent = el.textContent; el.parentElement.replaceWith(d); });
+    try { const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'); mermaid.initialize({ startOnLoad: false, theme: 'dark' }); await mermaid.run(); } catch (e) { console.warn('mermaid unavailable', e); }
+  }
+</script>
+</body>
+</html>

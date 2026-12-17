@@ -1,0 +1,57 @@
+/* Default theme. Edit this file (and page.html / index.html) in <library>/theme/, then run `library.py build`
+   to restyle every document at once. */
+:root {
+  --bg: #111316; --panel: #1a1d22; --line: #2a2f37; --text: #e6e8eb; --muted: #9aa3ad; --accent: #7cc4ff;
+  --code: #0c0e11; --radius: 10px; --measure: 46rem;
+  --sans: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.8 var(--sans); }
+a { color: var(--accent); }
+.tag { display: inline-block; padding: 0 .6em; margin: 0 .3em .3em 0; border: 1px solid var(--line); border-radius: 999px; font-size: .8rem; color: var(--muted); background: none; }
+.meta { color: var(--muted); font-size: .85rem; margin: 0; }
+.meta span + span::before { content: "· "; }
+.meta span:empty { display: none; }
+
+/* document page */
+.doc-header { max-width: calc(var(--measure) + 16rem); margin: 0 auto; padding: 2rem 1.5rem 1rem; }
+.doc-header h1 { font-size: 2rem; line-height: 1.3; margin: .3rem 0; }
+.doc-header .summary { color: var(--muted); }
+.back { font-size: .85rem; text-decoration: none; }
+.layout { display: grid; grid-template-columns: 14rem minmax(0, var(--measure)); gap: 2rem; max-width: calc(var(--measure) + 16rem); margin: 0 auto; padding: 0 1.5rem 4rem; }
+.toc { position: sticky; top: 1rem; align-self: start; font-size: .85rem; max-height: calc(100vh - 2rem); overflow: auto; }
+.toc ul { list-style: none; padding-left: .8rem; margin: 0; }
+.toc > .toc > ul { padding-left: 0; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--text); }
+.doc h2 { margin-top: 3rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); }
+.doc h3 { margin-top: 2rem; }
+.doc img, .doc video { max-width: 100%; border-radius: var(--radius); display: block; }
+.doc figure { margin: 1.5rem 0; }
+.doc figcaption { color: var(--muted); font-size: .85rem; margin-top: .4rem; }
+.doc pre { background: var(--code); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; overflow: auto; }
+.doc code { font: .9em var(--mono); }
+.doc :not(pre) > code { background: var(--panel); padding: .1em .35em; border-radius: 4px; }
+.doc blockquote { margin: 1rem 0; padding: .5rem 1rem; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 var(--radius) var(--radius) 0; }
+.doc table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.doc th, .doc td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+.doc .mermaid { background: var(--panel); border-radius: var(--radius); padding: 1rem; }
+footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 2rem; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .toc { position: static; max-height: none; } }
+
+/* index */
+.lib-header { max-width: 72rem; margin: 0 auto; padding: 2rem 1.5rem 1rem; }
+.lib-header small { color: var(--muted); font-size: 1rem; }
+#q { width: 100%; padding: .6rem .8rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; }
+#filters { margin-top: .8rem; }
+#filters .tag { cursor: pointer; }
+#filters .tag.on { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.cards { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem 4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1.2rem; }
+.card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; color: inherit; text-decoration: none; }
+.card:hover { border-color: var(--accent); }
+.card img, .card video, .card .nocover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--code); }
+.card .body { padding: .8rem 1rem 1rem; }
+.card h2 { font-size: 1.1rem; margin: .2rem 0; line-height: 1.4; }
+.card p { margin: .2rem 0; color: var(--muted); font-size: .9rem; }
+.empty { color: var(--muted); }

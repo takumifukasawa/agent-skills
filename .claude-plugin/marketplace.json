@@ -40,6 +40,12 @@
       "skills": ["./leak-audit"]
     },
     {
+      "name": "learn",
+      "source": "./learn",
+      "description": "Learning skills: turn finished work (yours or the agent's) into a study report with images and video, how it works, how to operate the tools, how the look was made and every question asked, filed in a local Markdown library viewed through a shared HTML theme",
+      "skills": ["./learning-report"]
+    },
+    {
       "name": "web",
       "source": "./web",
       "description": "Web dev skills: open a local dev server on a real phone over Tailscale, with https for pages that need a secure context",
