@@ -21,6 +21,11 @@
  *   out            (string, default arg2 or "icon.png")  output PNG path.
  *   size           (number, default arg3 or 512)  final square size in px.
  *   pad            (string, default "#000000")  pad color if the crop isn't square.
+ *   launchArgs / executablePath / css / routes   see browser.cjs (WebGL flags, HUD hiding,
+ *                            capture-only source patches such as a camera angle).
+ *
+ * In a .cjs config the fn fields may be real functions (self-contained: they run in the page).
+ * To explore several compositions, use frames.cjs + crops.py instead: no re-shoot per crop.
  *
  * A helper is injected into the page as `window.canvasCssRect(canvas, gx, gy, halfInternalPx)`:
  * it maps a game-INTERNAL point (gx,gy) + a half-size (in internal px) to a square CSS-px rect,
@@ -35,37 +40,7 @@ function fail(msg) {
   process.exit(1);
 }
 
-function loadPlaywright() {
-  // 1) local project node_modules
-  try {
-    return require(require.resolve("playwright", { paths: [process.cwd()] }));
-  } catch {}
-  // 2) npx cache: ~/.npm/_npx/<hash>/node_modules/playwright
-  try {
-    const npx = path.join(process.env.HOME || "", ".npm", "_npx");
-    for (const h of fs.readdirSync(npx)) {
-      const p = path.join(npx, h, "node_modules", "playwright");
-      if (fs.existsSync(p)) return require(p);
-    }
-  } catch {}
-  // 3) global resolution
-  try {
-    return require("playwright");
-  } catch {}
-  fail(
-    "Playwright not found. Install it once, e.g.:\n" +
-      "  npx playwright install chromium   (fetches the browser)\n" +
-      "  # and ensure the 'playwright' package is resolvable (npm i -D playwright, or run via npx)"
-  );
-}
-
-function loadConfig(p) {
-  if (!p) fail("usage: node shoot.cjs <config.(json|cjs)> [outPath] [size]");
-  const abs = path.resolve(p);
-  if (!fs.existsSync(abs)) fail("config not found: " + abs);
-  if (abs.endsWith(".json")) return JSON.parse(fs.readFileSync(abs, "utf8"));
-  return require(abs);
-}
+const { src, launch, openGame, loadConfig } = require("./browser.cjs");
 
 const INJECT = `
 window.canvasCssRect = function (canvas, gx, gy, halfInternalPx) {
@@ -80,38 +55,18 @@ window.canvasCssRect = function (canvas, gx, gy, halfInternalPx) {
 `;
 
 (async () => {
-  const cfg = loadConfig(process.argv[2]);
+  const cfg = loadConfig(process.argv[2], "usage: node shoot.cjs <config.(json|cjs)> [outPath] [size]", fail);
   const out = process.argv[3] || cfg.out || "icon.png";
   const size = parseInt(process.argv[4] || cfg.size || 512, 10);
   const pad = cfg.pad || "#000000";
   if (!cfg.url) fail("config.url is required");
   if (!cfg.clip) fail("config.clip (arrow-fn source returning a CSS clip rect) is required");
 
-  const { chromium } = loadPlaywright();
-  const browser = await chromium.launch();
-  const page = await browser.newPage({
-    viewport: cfg.viewport || { width: 420, height: 820 },
-    deviceScaleFactor: cfg.deviceScaleFactor || 3,
-  });
-  await page.addInitScript(INJECT);
-
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
-
-  try {
-    await page.goto(cfg.url, { waitUntil: "load", timeout: 20000 });
-  } catch (e) {
-    fail("could not open " + cfg.url + " — is the dev server running? (" + e.message + ")");
-  }
-
-  if (cfg.ready) {
-    await page
-      .waitForFunction("(" + cfg.ready + ")()", { timeout: 20000 })
-      .catch(() => fail("ready condition never became true (check config.ready)"));
-  }
+  const browser = await launch(cfg, fail);
+  const { page, errors } = await openGame(browser, cfg, cfg.deviceScaleFactor || 3, fail, INJECT);
   await page.waitForTimeout(200);
 
-  const clip = await page.evaluate("(" + cfg.clip + ")()");
+  const clip = await page.evaluate("(" + src(cfg.clip) + ")()");
   if (!clip || typeof clip.width !== "number") {
     fail("config.clip did not return a {x,y,width,height} rect");
   }
