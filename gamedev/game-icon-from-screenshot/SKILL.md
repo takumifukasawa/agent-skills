@@ -39,6 +39,13 @@ from drawing from scratch — you copy the real look, just resized for the tile.
 gotchas (notably: soft elements MUST go on a transparent layer + `alpha_composite`, or
 `convert("RGB")` drops their alpha and they render as full-opacity blobs).
 
+## Which script
+
+- **One known composition** (you can say exactly what to crop): `scripts/shoot.cjs`, below.
+- **Finding the composition** (the usual case when someone will choose the icon): shoot full frames
+  once with `scripts/frames.cjs`, cut as many crops as you like with `scripts/crops.py`. See
+  "Exploring compositions".
+
 ## Prerequisites
 
 - The game is **running at a local URL** (e.g. `npm run dev` → `http://localhost:5173`). Start
@@ -68,8 +75,82 @@ gotchas (notably: soft elements MUST go on a transparent layer + `alpha_composit
    (`scripts/build_picker.py`, published as an Artifact with `capabilities: {"db": {}}`). An
    icon-only picker is one `"single"` image group with `aspect: "1/1"` and `thumbWidth: 512`; to
    pick the icon together with the store images, add it as one more group in that skill's spec.
+   `crops.py` writes that group (`group.json`): `build_picker.py picker.json picker.html --add
+   icons/round1/group.json`. Later rounds go in the same way and appear above the earlier ones.
    The user ticks one, comments per group ("背景をもっと明るく"), and Claude reads the choice back with
    `ArtifactData`. See `game-store-assets/SKILL.md` → "Picker page".
+
+## Exploring compositions: shoot full frames, crop later
+
+Most feedback on an icon is about framing ("a bit closer", "further right", "the top is cut off").
+If each shot is saved already cropped, every such comment means another shoot, and a moving game
+never gives the same frame twice. So save the whole frame and crop afterwards:
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/frames.cjs icon.frames.cjs icons/frames
+python3 ${CLAUDE_SKILL_DIR}/scripts/crops.py icons/frames crops.json icons/round1
+```
+
+```cjs
+// icon.frames.cjs -- substitute your own handle, setting names and pose
+const camera = (deg) => [{ match: "GameConfig", replace: [["cameraAngle: 40,", `cameraAngle: ${deg},`]] }];
+module.exports = {
+  url: "http://localhost:5173/",
+  launchArgs: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"], // WebGL; "--use-angle=metal" on a Mac
+  css: "body > *:not(#app) { display: none !important; }",                 // DOM HUD; keep the canvas's parent
+  ready: () => !!window.__game?.ready,
+  settleMs: 2000,
+  act: ({ side }) => window.__game.press(side, 0),   // start the moment and keep it going
+  times: [0, 250, 500, 750],                          // ms after act
+  anchor: () => window.__game.screenBox("platform"),  // {x, y, size} in CSS px
+  variants: [
+    { name: "low",  params: { side: 0 }, routes: camera(18) },
+    { name: "high", params: { side: 0 }, routes: camera(32) },
+  ],
+};
+```
+
+```json
+[{"name": "wide",  "size": 1.4, "dx": 0,   "dy": -0.2},
+ {"name": "close", "size": 1.0, "dx": 0,   "dy": -0.2},
+ {"name": "right", "size": 1.0, "dx": 0.2, "dy": -0.2}]
+```
+
+`size` / `dx` / `dy` are multiples of the anchor's size. `crops.py` writes the icons, a numbered
+`sheet.png` (each also at 48 px) and `group.json` for the picker page. On a framing comment, edit
+`crops.json` and run only `crops.py` again into a new folder. Shoot again only when the pose, the
+moment or the camera has to change.
+
+### The first round
+
+Vary one thing per row so a comment points at a direction, and cover all three before asking:
+
+| Axis | Try |
+|---|---|
+| Distance | subject about 1/4, 1/3 and 1/2 of the width. A crop of the normal play view tends to be too far |
+| Camera | the game's own angle, one lower, one in between. A low angle shows height; a higher one shows the ground |
+| Moment | just before, at the peak, just after. "Just after" often carries the motion best |
+
+Then look at the sheet yourself and drop what fails these before showing anyone:
+
+- **Does it show what this game does**, not only its main object? The character or piece alone could
+  be any game of the genre. The thing that only happens here (the stack about to topple, the rope at
+  full stretch) has to be readable.
+- **Is it readable at 48 px?** Flat or gradual shapes vanish; a steep, stepped silhouette stays.
+- **Does the subject have air around it**, on top above all? Home screens and store pages round or
+  mask the corners: keep what matters inside the middle 80%.
+- **Nothing is cut halfway** (a sign, a limb, a goal marker): whole, or out of the frame.
+
+### Pitfalls
+
+- **An effect that builds up needs a held input.** Frames from an autopilot looked flat because it
+  kept moving the press point; pressing one fixed spot in `act` gave the full shape.
+- **Anchor on what should stay put**, not on the subject that moves; else each frame is framed anew.
+- **The camera setting seems to do nothing**: check the `route patch not applied` warning (the text
+  in the served module differs), then whether the game re-fits the camera afterwards: an offset
+  added to a far, narrow camera barely turns it. Patch the angle itself.
+- **Hiding something by cropping is not always possible** (it sits right next to the subject).
+  Move the subject in `act` before starting the moment.
 
 ## Config schema
 
@@ -83,6 +164,9 @@ gotchas (notably: soft elements MUST go on a transparent layer + `alpha_composit
 | `out` | no | Output PNG path (arg 2 overrides). |
 | `size` | no (512) | Final square size (arg 3 overrides). |
 | `pad` | no (`#000000`) | Pad color if the crop isn't square. Use the game's bg color. |
+| `launchArgs`, `executablePath` | no | Chromium flags (WebGL) and binary. Falls back to the newest cached Chromium. |
+| `css` | no | CSS injected after load; the simplest way to hide a DOM HUD. |
+| `routes` | no | `[{match, replace: [[from, to], ...]}]`: capture-only patches of the served source (camera angle, pixel-ratio cap). The game's files are not touched; a patch whose text is not found is reported. |
 
 ### `window.canvasCssRect(canvas, gx, gy, halfInternalPx)` helper (injected)
 
@@ -130,7 +214,8 @@ of this — substitute your own scene/object names and pose logic.
 
 ## Reusable vs game-specific (the split this skill encodes)
 
-- **Reusable (this skill provides)**: Playwright resolution/launch, viewport + DPR, the
+- **Reusable (this skill provides)**: `frames.cjs` / `crops.py` (timed full frames per variant, any
+  number of crops, sheet, picker group), Playwright resolution/launch, viewport + DPR, the
   `canvasCssRect` coord-mapping helper, `clip` screenshot, square-pad + resize to NxN, temp
   cleanup, error messages.
 - **Game-specific (you supply in the config)**: the URL/query, the `ready` predicate, and the

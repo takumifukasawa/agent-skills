@@ -2,6 +2,7 @@
 """Build the store-asset picker page (an Artifact the user ticks) from a JSON spec.
 
     python3 build_picker.py picker.json out.html
+    python3 build_picker.py picker.json out.html --add icons/group.json   # more candidates, then build
 
 The page shows candidate images and text options in groups; the user ticks what to use, reorders multi picks
 (screenshots = upload order), leaves comments per group plus an overall instruction, and copies text with a button.
@@ -16,6 +17,7 @@ Spec (paths are relative to the spec file):
   "eyebrow": "Google Play · ストア掲載用",
   "lead": "One or two sentences on how to choose.",
   "doc": "picks/current",
+  "search": "One or two sentences on what this page is.",   # optional: <meta name="claude:search">
   "groups": [
     {"id": "shots", "type": "image", "pick": "screens", "mode": "multi", "max": 8,
      "title": "スクリーンショット候補", "sub": "1080×1920", "trayLabel": "スクリーンショット",
@@ -33,14 +35,21 @@ Spec (paths are relative to the spec file):
                "options": [{"value": "none", "label": "ゲーム画面だけ"}, {"value": "title", "label": "タイトルを入れる"}]}]
 }
 
-Item numbers ("no") default to a per-group prefix + index (S01, F01, ...; set "prefix" on the group). Images are
-embedded as JPEG data URIs (thumbWidth px wide, default 540; quality 82) - keep the page under ~12 MB.
+--add puts a group (a JSON file; its image paths are relative to that file) above the other groups with the same pick
+key, takes "rec" off the older ones when the new group recommends something, and writes the spec back. Numbers the
+user has already seen stay as they were.
+
+Item numbers ("no") default to a per-group prefix + index (S01, F01, ...; set "prefix" on the group; a letter that is
+taken moves on to a free one). The build prints number -> id -> file: name items to the user from that list, not by
+counting. Images are embedded as JPEG data URIs (thumbWidth px wide, default 540; quality 82) - keep the page under ~12 MB.
 """
+import argparse
 import base64
 import html as htmllib
 import io
 import json
 import os
+import string
 import sys
 
 from PIL import Image
@@ -80,16 +89,61 @@ def validate(spec):
         claim(c["key"], "choice " + c["key"])
 
 
+def set_prefixes(groups):
+    """Give every image group its own prefix, so a number means one item on the page."""
+    taken = {}
+    for g in groups:
+        if g.get("prefix"):
+            if g["prefix"] in taken:
+                sys.exit(f"[build_picker] prefix '{g['prefix']}' used by groups '{taken[g['prefix']]}' and '{g['id']}'")
+            taken[g["prefix"]] = g["id"]
+    for g in groups:
+        if g["type"] == "image" and "prefix" not in g:
+            free = [c for c in g["id"][:1].upper() + string.ascii_uppercase if c not in taken]
+            if not free:
+                sys.exit("[build_picker] no free prefix letter: set \"prefix\" on the groups")
+            g["prefix"] = free[0]
+            taken[free[0]] = g["id"]
+
+
+def add_group(spec, spec_path, group_path):
+    """Insert a group above the ones with its pick key; its image paths become relative to the spec."""
+    group = json.load(open(group_path, encoding="utf-8"))
+    if any(g["id"] == group["id"] for g in spec["groups"]):
+        sys.exit(f"[build_picker] group id '{group['id']}' is already in the spec")
+    set_prefixes(spec["groups"])  # fix the numbers already shown before the new group takes a letter
+    src, dst = os.path.dirname(os.path.abspath(group_path)), os.path.dirname(os.path.abspath(spec_path))
+    for it in group["items"]:
+        if "path" in it:
+            it["path"] = os.path.relpath(os.path.join(src, it["path"]), dst)
+    same = [i for i, g in enumerate(spec["groups"]) if g["pick"] == group["pick"]]
+    if any(it.get("rec") for it in group["items"]):
+        for i in same:
+            for it in spec["groups"][i]["items"]:
+                it.pop("rec", None)
+    spec["groups"].insert(same[0] if same else len(spec["groups"]), group)
+    set_prefixes(spec["groups"])
+
+
 def main():
-    if len(sys.argv) != 3:
-        sys.exit("usage: build_picker.py <spec.json> <out.html>")
-    spec_path, out = sys.argv[1], sys.argv[2]
+    ap = argparse.ArgumentParser(usage="build_picker.py <spec.json> <out.html> [--add group.json]")
+    ap.add_argument("spec")
+    ap.add_argument("out")
+    ap.add_argument("--add", metavar="group.json")
+    args = ap.parse_args()
+    spec_path, out = args.spec, args.out
     base = os.path.dirname(os.path.abspath(spec_path))
     spec = json.load(open(spec_path, encoding="utf-8"))
+    if args.add:
+        add_group(spec, spec_path, args.add)
     validate(spec)
+    set_prefixes(spec["groups"])
+    if args.add:
+        with open(spec_path, "w", encoding="utf-8") as f:
+            json.dump(spec, f, ensure_ascii=False, indent=1)
     for g in spec["groups"]:
         g.setdefault("mode", "single")
-        prefix = g.get("prefix", g["id"][:1].upper() if g["type"] == "image" else "")
+        prefix = g.get("prefix", "")
         for i, it in enumerate(g["items"]):
             it.setdefault("no", f"{prefix}{i + 1:02d}" if prefix else it["id"])
             if g["type"] == "image":
@@ -99,10 +153,16 @@ def main():
                 it["src"] = data_uri(path, g.get("thumbWidth", 540))
     html = open(TEMPLATE, encoding="utf-8").read()
     html = html.replace("/*TITLE*/", htmllib.escape(spec.get("title", "Store assets")))
+    search = spec.pop("search", "")
+    tag = f'\n<meta name="claude:search" content="{htmllib.escape(search, quote=True)}">' if search else ""
+    html = html.replace("<!--SEARCH-->", tag)
     html = html.replace("/*SPEC*/{}", json.dumps(spec, ensure_ascii=False).replace("</", "<\\/"))
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
     mb = len(html.encode()) / 1e6
+    for g in spec["groups"]:
+        for it in g["items"]:
+            print(f"  {it['no']}  {it['id']}  {it.get('file', '')}" + ("  (rec)" if it.get("rec") else ""))
     print(f"[build_picker] {out} ({mb:.1f} MB)" + ("  WARNING: over 12 MB, lower thumbWidth" if mb > 12 else ""))
 
 
