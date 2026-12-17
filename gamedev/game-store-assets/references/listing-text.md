@@ -8,6 +8,20 @@ Limits (check the current Play Console UI):
 | Short description | 80 characters |
 | Full description | 4,000 characters |
 
+## The name
+
+Ask early whether the display name is decided; a repo name or code name is not one. If it is open:
+
+1. Offer 3-5 names of different kinds, each with one line on what it tells a stranger: what you do
+   (verb + object), the object alone, a mood or sound word. Two short words are easy to say and search.
+2. Check each before offering it: the same name among the games already registered with your
+   publisher or deploy tool, and a search of the store and the web for an existing game. Say what
+   you checked. This is a duplicate check, not a trademark clearance; say that too.
+3. If the name becomes part of a URL or an app id, show the resulting address next to it. Those are
+   hard to change later.
+4. Once chosen, use it everywhere players see it: the page `<title>`, the manifest, the listing.
+   Compare the built page's `<title>` with the name before publishing.
+
 ## How to write them
 
 1. **Read the game first** — its spec / README, the stage or level names, the
