@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="index">
+<header class="lib-header">
+  <h1>Library <small>{{count}}</small></h1>
+  <input id="q" type="search" placeholder="Search title, summary, tags, project">
+  <div id="filters"></div>
+</header>
+<main id="list" class="cards"></main>
+<script>
+const docs = {{docs_json}};
+const q = document.getElementById('q'), list = document.getElementById('list'), filters = document.getElementById('filters');
+const active = new Set();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const all = [...new Set(docs.flatMap(d => [d.kind, ...d.tags]))].sort();
+filters.innerHTML = all.map(t => `<button class="tag" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+filters.onclick = e => { const t = e.target.dataset.t; if (!t) return; active.has(t) ? active.delete(t) : active.add(t); e.target.classList.toggle('on'); render(); };
+q.oninput = render;
+function render() {
+  const s = q.value.trim().toLowerCase();
+  list.innerHTML = docs.filter(d => {
+    const tags = [d.kind, ...d.tags];
+    if ([...active].some(t => !tags.includes(t))) return false;
+    return !s || [d.title, d.summary, d.project, ...tags].join(' ').toLowerCase().includes(s);
+  }).map(d => `<a class="card" href="${esc(d.href)}">
+    ${d.cover ? (/\.(mp4|webm|mov|m4v)$/i.test(d.cover) ? `<video src="${esc(d.cover)}" muted loop autoplay playsinline></video>` : `<img src="${esc(d.cover)}" loading="lazy" alt="">`) : '<div class="nocover"></div>'}
+    <div class="body"><p class="meta">${esc(d.date)} · ${esc(d.kind)}${d.project ? ' · ' + esc(d.project) : ''}</p>
+    <h2>${esc(d.title)}</h2><p>${esc(d.summary)}</p>
+    <p class="tags">${d.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</p></div></a>`).join('') || '<p class="empty">No documents match.</p>';
+}
+render();
+</script>
+</body>
+</html>

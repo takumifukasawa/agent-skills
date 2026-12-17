@@ -15,6 +15,7 @@ A collection of Claude Code skills (Agent Skills), distributed as a plugin marke
 /plugin install blog@takumifukasawa-agent-skills
 /plugin install security@takumifukasawa-agent-skills
 /plugin install testing@takumifukasawa-agent-skills
+/plugin install learn@takumifukasawa-agent-skills
 /plugin install web@takumifukasawa-agent-skills
 ```
 
@@ -124,6 +125,12 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 |---|---|
 | [leak-audit](./security/leak-audit/SKILL.md) | Audit the working tree and full git history for secrets and private names before publishing, and plan the cleanup (history rewrite, rotating secrets, re-cloning copies) |
 
+### learn
+
+| Skill | Description |
+|---|---|
+| [learning-report](./learn/learning-report/SKILL.md) | Turn finished work into a study report: images and video, how it works, how to operate the tools, how the look was made, every question asked with a checked answer. Markdown + assets in one local library, viewed as HTML from a shared theme |
+
 ### web
 
 | Skill | Description |
@@ -143,6 +150,7 @@ agent-skills/
 │       └── README.ja.md              # Japanese explanation for people
 ├── blog/
 ├── gamedev/
+├── learn/
 ├── testing/
 └── security/
 ```

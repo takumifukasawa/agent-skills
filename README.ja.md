@@ -19,6 +19,7 @@ Claude Code のプロンプトで次を実行します。
 /plugin install blog@takumifukasawa-agent-skills
 /plugin install security@takumifukasawa-agent-skills
 /plugin install testing@takumifukasawa-agent-skills
+/plugin install learn@takumifukasawa-agent-skills
 /plugin install web@takumifukasawa-agent-skills
 ```
 
@@ -132,6 +133,12 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 |---|---|
 | [leak-audit](./security/leak-audit/README.ja.md) | 公開前に、作業ツリーと git の全履歴からシークレットや社名などの非公開情報を探し、見つかったら掃除の段取り（履歴の書き換え、鍵のローテーション、コピーの回収）をする |
 
+### learn
+
+| スキル | 内容 |
+|---|---|
+| [learning-report](./learn/learning-report/README.ja.md) | 作ったものを勉強用のレポートにまとめる。画像・動画、仕組み、操作方法、ルックの作り方、作業中に聞いたことと確かめ直した答え。Markdown + assets をローカルのライブラリに置き、共通テーマの HTML で見る |
+
 ### web
 
 | スキル | 内容 |
@@ -151,6 +158,7 @@ agent-skills/
 │       └── README.ja.md              # 人間向けの日本語の説明
 ├── blog/
 ├── gamedev/
+├── learn/
 ├── testing/
 └── security/
 ```
