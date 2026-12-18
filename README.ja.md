@@ -50,6 +50,8 @@ DEST="/personal" DEST_WORK="/work" ./install.sh  # DEST_WORK には scope: perso
 
 このリポジトリの git フック（`core.hooksPath .githooks`。`install.sh` が設定）が、main の作業ツリーで pull やブランチの切り替えをしたあとに `install.sh --quiet` を回すので、新しいスキルは手作業なしで入ります。worktree からは実行しません（worktree を消すとリンクが切れるので、スクリプトが止めます）。`install.ps1` はまだ `scope` を見ません。
 
+Windows でも Git Bash から `install.sh` を動かせます（git フックも Git Bash で動きます）。symlink の代わりにディレクトリジャンクションを作るので、開発者モードも管理者権限も要らず、フックでプロファイルが自動で最新に保たれます。Git for Windows が入っているなら `install.ps1` よりこちらを使います。
+
 clone せずにスキル 1 つだけコピーすることもできます（更新するときは同じコマンドをもう一度。パスにカテゴリが入る点に注意）。
 
 ```bash

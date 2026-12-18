@@ -45,6 +45,8 @@ Put the destinations in a gitignored `.install.local.sh` next to `install.sh` (`
 
 The repo's git hooks (`core.hooksPath .githooks`, set by `install.sh`) re-run `install.sh --quiet` after a pull or a branch checkout in the main checkout, so new skills appear without a manual step. Don't run it from a linked worktree: the links would break when the worktree is removed (the script refuses). `install.ps1` doesn't read `scope` yet.
 
+On Windows, `install.sh` also runs from Git Bash (which is what runs the git hooks there): it makes directory junctions instead of symlinks, so it needs neither Developer Mode nor admin rights, and the hooks keep the profiles current. Prefer it to `install.ps1` when Git for Windows is installed.
+
 A single skill can be copied without cloning (re-run to update; note the category in the path):
 
 ```bash

@@ -77,6 +77,18 @@ while IFS= read -r skill_md; do
 "
 done < <(find "$REPO_DIR" -name .git -prune -o -name .claude -prune -o -name node_modules -prune -o -name SKILL.md -print | sort)
 
+# Git Bash on Windows: `ln -s` makes a COPY unless native symlinks are allowed (Developer Mode or admin), and a
+# copy neither follows edits nor can be told apart from a user's own skill. Make a directory junction instead:
+# no rights needed, works across drives, and Git Bash's readlink / rm treat it as a symlink.
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    make_link() { # <target dir> <link path>
+      [ -L "$2" ] && rm "$2"
+      cmd //c mklink //J "$(cygpath -w "$2")" "$(cygpath -w "$1")" >/dev/null
+    } ;;
+  *) make_link() { ln -snf "$1" "$2"; } ;;
+esac
+
 removed=0
 install_into() { # <dest> <work: 0|1>
   local d=$1 work=$2 name dir scope wanted=" " l t
@@ -90,7 +102,7 @@ install_into() { # <dest> <work: 0|1>
       continue
     fi
     if [ "$(readlink "$d/$name" 2>/dev/null)" != "$dir" ]; then
-      ln -snf "$dir" "$d/$name"
+      make_link "$dir" "$d/$name"
       echo "linked: $name ($d)"
     fi
   done <<< "$skills"
