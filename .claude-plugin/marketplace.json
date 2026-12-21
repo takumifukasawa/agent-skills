@@ -42,8 +42,8 @@
     {
       "name": "learn",
       "source": "./learn",
-      "description": "Learning skills: turn finished work (yours or the agent's) into a study report with images and video, how it works, how to operate the tools, how the look was made and every question asked, filed in a local Markdown library viewed through a shared HTML theme",
-      "skills": ["./learning-report"]
+      "description": "Learning skills: turn finished work (yours or the agent's) into a study report with images and video, how it works, how to operate the tools, how the look was made and every question asked, filed in a local Markdown library viewed through a shared HTML theme; learn a tool you built (a Houdini HDA, a node network, a shader or render pipeline) by walking it stage by stage from upstream, predicting each experiment before the explanation",
+      "skills": ["./learning-report", "./guided-walkthrough"]
     },
     {
       "name": "web",

@@ -132,6 +132,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | Skill | Description |
 |---|---|
 | [learning-report](./learn/learning-report/SKILL.md) | Turn finished work into a study report: images and video, how it works, how to operate the tools, how the look was made, every question asked with a checked answer. Markdown + assets in one local library, viewed as HTML from a shared theme |
+| [guided-walkthrough](./learn/guided-walkthrough/SKILL.md) | Learn a tool you built (a Houdini HDA, a node network, a shader or render pipeline) by walking it from upstream, one stage per turn: what to select, what to look at, which attributes to inspect, one parameter experiment, your prediction, then why (data structure, flow, math, effect on the look) |
 
 ### web
 

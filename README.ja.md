@@ -140,6 +140,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | スキル | 内容 |
 |---|---|
 | [learning-report](./learn/learning-report/README.ja.md) | 作ったものを勉強用のレポートにまとめる。画像・動画、仕組み、操作方法、ルックの作り方、作業中に聞いたことと確かめ直した答え。Markdown + assets をローカルのライブラリに置き、共通テーマの HTML で見る |
+| [guided-walkthrough](./learn/guided-walkthrough/README.ja.md) | 作ったツール（Houdini の HDA、ノードネットワーク、シェーダーやレンダーパイプライン）を上流から 1 段階ずつ観察して学ぶ。選択するノード、見るもの、確かめるアトリビュート、パラメータ 1 つの実験、結果の予想、その理由（データ構造・流れ・数学・見た目への影響） |
 
 ### web
 
