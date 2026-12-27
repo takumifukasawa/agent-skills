@@ -22,6 +22,9 @@ Latin script: words that are not common English (wordfreq zipf frequency below -
 to /usr/share/dict/words, then to nothing) and are Capitalized, CamelCase, or kebab/snake slugs with an uncommon
 part (repo slugs). Asset file names (models, images, audio, scenes ...) are always listed: an asset name from a
 past project is a typical leak even when its words are ordinary (e.g. a model named after a client's character).
+All-lowercase and ALL-CAPS single words are listed only when no dictionary knows them at all, and only in prose
+(documents, commit messages, ref and file names): in code nearly every identifier would match.
+Not found: names that are ordinary words, and coined names in kanji or hiragana without 株式会社. Read for those.
 
 Identifiers: reverse-DNS ids (com.example.game: bundle / package ids name the company and the product) and
 ticket keys (PROJ-123: name the tracker project). Business numbers ("metric"): a number with %, a currency or a
@@ -29,8 +32,8 @@ decimal within a few characters of a KPI word -- a "generic" repo should not car
 Schedules: a date near release / launch / deadline words (unannounced plans).
 
 --known FILE  terms already reviewed and judged fine to publish, one per line (case-insensitive). They are
-              hidden, so each run shows only new candidates. Defaults to .public-check.known when it exists.
-              Keep it gitignored: it is review state, not repo content.
+              hidden, so each run shows only new candidates. Defaults to .public-check.known here, else (it is
+              gitignored, so a linked worktree lacks it) the one in the main working tree. Keep it gitignored: it is review state, not repo content.
 
 Output: count, kind, term, first location. It is a candidate list, not a verdict: most hits are ordinary
 technical words. Exit 0 always.
@@ -62,6 +65,8 @@ PROSE_EXT = {".md", ".mdx", ".txt", ".rst", ".adoc", ".org", ""}
 KATAKANA = re.compile(r"[ァ-ヴー]{3,}")
 JA_CHUNK = re.compile(r"[ぁ-んァ-ヴー一-龥々〆ヵヶ]+[A-Za-z0-9ァ-ヴー一-龥]*")
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*")
+# hex with a digit (commit ids, hashes) and short numbered labels (T12, ETA25)
+NOT_NAME = re.compile(r"^(?=.*\d)[0-9a-f]+$|^[a-z]{1,4}\d+$")
 CAMEL = re.compile(r"^[A-Z]?[a-z]+(?:[A-Z][a-z0-9]+)+$|^[A-Z][a-z]+[A-Z][A-Za-z0-9]*$")
 # Common tech vocabulary the system word list lacks. Extend per repo with --known, not here.
 TECH = set("""
@@ -84,16 +89,19 @@ def git(*args):
 
 
 def make_common(threshold, words_path):
-    """Return is_common(word) -> bool."""
+    """Return is_common(word), is_unlisted(word) (in no dictionary at all; never true without one), note."""
     try:
         from wordfreq import zipf_frequency
-        return (lambda w: w in TECH or zipf_frequency(w, "en") >= threshold), None
+        return (lambda w: w in TECH or zipf_frequency(w, "en") >= threshold), \
+            (lambda w: w not in TECH and zipf_frequency(w, "en") == 0), None
     except ImportError:
         pass
     words = load_words(words_path)
     if words:
-        return (lambda w: w in TECH or w in words), f"wordfreq not available: using {words_path} (noisier)"
-    return (lambda w: w in TECH), "no wordfreq and no word list: Latin-script candidates will be very noisy"
+        return (lambda w: w in TECH or w in words), (lambda w: w not in TECH and w not in words), \
+            f"wordfreq not available: using {words_path} (noisier)"
+    return (lambda w: w in TECH), (lambda w: False), \
+        "no wordfreq and no word list: Latin-script candidates will be very noisy"
 
 
 def make_common_ja(threshold=2.5):
@@ -113,6 +121,15 @@ def load_words(path):
             return {w.strip().lower() for w in f if w.strip()}
     except OSError:
         return set()
+
+
+def default_known():
+    main = git("worktree", "list", "--porcelain").split("\n", 1)[0][len("worktree "):]
+    for d in (".", main):
+        path = os.path.join(d, ".public-check.known")
+        if d and os.path.exists(path):
+            return path
+    return None
 
 
 def sources(history):
@@ -188,9 +205,9 @@ def main():
     if not root:
         sys.exit("not inside a git repo")
     os.chdir(root)
-    known_path = a.known or (".public-check.known" if os.path.exists(".public-check.known") else None)
+    known_path = a.known or default_known()
     known = load_words(known_path) if known_path else set()
-    common, note = make_common(a.common, a.words)
+    common, unlisted, note = make_common(a.common, a.words)
     common_ja = make_common_ja()
     if note:
         print(f"[note] {note}. Run with: uv run --with janome --with wordfreq python find_candidates.py", file=sys.stderr)
@@ -221,6 +238,9 @@ def main():
             continue
         prose = (loc.startswith(("FILENAME", "REF")) or loc.endswith("COMMIT_MSG")
                  or os.path.splitext(fname)[1].lower() in PROSE_EXT)
+        # files without an extension are often scripts, where "unlisted" would list every variable
+        plain = prose and (os.path.splitext(fname)[1] != "" or loc.startswith(("FILENAME", "REF"))
+                           or loc.endswith("COMMIT_MSG"))
         for m in ASSET.finditer(text):
             add(m.group(0).split("/")[-1], "asset", loc)
         for m in JA_ORG.finditer(text):
@@ -260,7 +280,11 @@ def main():
                     add(w, "slug", loc)
                 continue
             lw = w.lower()
-            if common(lw) or w.isupper() or w.isdigit():
+            if common(lw):
+                continue
+            if w.isupper() or w.islower():
+                if plain and unlisted(lw) and not NOT_NAME.match(lw):
+                    add(w, "unlisted", loc)
                 continue
             if CAMEL.match(w):
                 sub = [s.lower() for s in re.findall(r"[A-Z]?[a-z0-9]+", w)]
