@@ -56,8 +56,10 @@ uv run --with janome --with wordfreq python ${CLAUDE_SKILL_DIR}/scripts/find_can
 It runs Japanese text through morphological analysis (janome: tagged proper nouns — person / org / place — and
 dictionary-unknown words, minus common loanwords) plus `株式会社X` patterns, and lists Latin-script words that are
 not common English (wordfreq): Capitalized, CamelCase, slugs (all slugs in prose, refs, file names and commit
-messages, since abbreviations like `xx-` look common to a frequency list), and every asset file name. It also
-lists reverse-DNS app ids (`com.<company>.<product>`), ticket keys (`PROJ-123`), lines with a number next to a
+messages, since abbreviations like `xx-` look common to a frequency list), and every asset file name. A single
+all-lowercase or ALL-CAPS word is listed (`unlisted`) only in prose, refs, file names and commit messages, and only
+when no dictionary has it. It cannot see a name that is an ordinary word, or a kanji / hiragana coinage without
+株式会社: read the diff for those. It also lists reverse-DNS app ids (`com.<company>.<product>`), ticket keys (`PROJ-123`), lines with a number next to a
 business-metric word (`metric`: CPI, retention, ROAS, 売上, 予算 ...) and lines with a date next to a release /
 deadline word (`schedule`). Output is count / kind / term / first location.
 
