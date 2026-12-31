@@ -41,7 +41,7 @@ DEST="/path/one /path/two" ./install.sh          # link into multiple destinatio
 DEST="/personal" DEST_WORK="/work" ./install.sh  # DEST_WORK leaves out skills marked `scope: personal`
 ```
 
-Put the destinations in a gitignored `.install.local.sh` next to `install.sh` (`DEST="..."`, `DEST_WORK="..."`); it's sourced automatically. `DEST` gets every skill; `DEST_WORK` (a work profile) gets every skill except those whose frontmatter has `metadata:` / `  scope: personal` — the ones that carry work into personal accounts or publications (currently blog-review, session-transcript-excerpt, cosense-add). Each run also removes its own links that are broken or no longer wanted, and never touches anything else in the destination. Codex reads `$CODEX_HOME/skills` per profile, plus `~/.agents/skills` shared by every profile, so list `$CODEX_HOME/skills` to keep profiles apart.
+Put the destinations in a gitignored `.install.local.sh` next to `install.sh` (`DEST="..."`, `DEST_WORK="..."`); it's sourced automatically. `DEST` gets every skill; `DEST_WORK` (a work profile) gets every skill except those whose frontmatter has `metadata:` / `  scope: personal` — the ones that carry work into personal accounts or publications (currently blog-review, session-transcript-excerpt, cosense-add) or send content to a machine of the user's own (qwen-delegate). Each run also removes its own links that are broken or no longer wanted, and never touches anything else in the destination. Codex reads `$CODEX_HOME/skills` per profile, plus `~/.agents/skills` shared by every profile, so list `$CODEX_HOME/skills` to keep profiles apart.
 
 The repo's git hooks (`core.hooksPath .githooks`, set by `install.sh`) re-run `install.sh --quiet` after a pull or a branch checkout in the main checkout, so new skills appear without a manual step. Don't run it from a linked worktree: the links would break when the worktree is removed (the script refuses). `install.ps1` doesn't read `scope` yet.
 
@@ -87,6 +87,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [parallel-worktree-task](./meta/parallel-worktree-task/SKILL.md) | Run implementer subagents in parallel, one git worktree each, and merge each branch back with guards (dirty main checkout, conflicts, never merge-and-remove in one go) |
 | [skill-candidates-from-logs](./meta/skill-candidates-from-logs/SKILL.md) | Count what past sessions of a project repeated (Bash commands, prompt boilerplate) and propose skills / scripts with the evidence |
 | [task-eta](./meta/task-eta/SKILL.md) | Check progress and estimate time remaining on a background Claude Code task |
+| [qwen-delegate](./meta/qwen-delegate/SKILL.md) | Hand a task to qwen4 on a local Ollama from a Claude session, read-only unless asked to edit |
 | [orchestrator-model-split](./meta/orchestrator-model-split/SKILL.md) | Split models between the orchestrator and subagents (`CLAUDE_CODE_SUBAGENT_MODEL`) and know where the default does not apply |
 
 ### blog
