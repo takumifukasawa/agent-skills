@@ -46,7 +46,7 @@ DEST="/path/one /path/two" ./install.sh          # 複数の場所にリンク�
 DEST="/personal" DEST_WORK="/work" ./install.sh  # DEST_WORK には scope: personal のスキルを入れない
 ```
 
-リンク先は `install.sh` の隣の `.install.local.sh`（git 管理外）に `DEST="..."`・`DEST_WORK="..."` と書いておけば自動で読み込まれます。`DEST` には全スキルを、`DEST_WORK`（仕事用のプロファイル）には frontmatter に `metadata:` / `  scope: personal` が付いたスキルを除いて入れます。付いているのは、作業の内容を個人のアカウントや公開先へ持ち出すスキル（今は blog-review・session-transcript-excerpt・cosense-add）です。実行のたびに、自分が張ったリンクのうち切れたものや不要になったものを外します。それ以外のものには触りません。Codex はプロファイルごとの `$CODEX_HOME/skills` と、全プロファイル共通の `~/.agents/skills` を読むので、プロファイルを分けるなら `$CODEX_HOME/skills` を指定します。
+リンク先は `install.sh` の隣の `.install.local.sh`（git 管理外）に `DEST="..."`・`DEST_WORK="..."` と書いておけば自動で読み込まれます。`DEST` には全スキルを、`DEST_WORK`（仕事用のプロファイル）には frontmatter に `metadata:` / `  scope: personal` が付いたスキルを除いて入れます。付いているのは、作業の内容を個人のアカウントや公開先へ持ち出すスキル（今は blog-review・session-transcript-excerpt・cosense-add）と、自分のマシンに送るスキル（qwen-delegate）です。実行のたびに、自分が張ったリンクのうち切れたものや不要になったものを外します。それ以外のものには触りません。Codex はプロファイルごとの `$CODEX_HOME/skills` と、全プロファイル共通の `~/.agents/skills` を読むので、プロファイルを分けるなら `$CODEX_HOME/skills` を指定します。
 
 このリポジトリの git フック（`core.hooksPath .githooks`。`install.sh` が設定）が、main の作業ツリーで pull やブランチの切り替えをしたあとに `install.sh --quiet` を回すので、新しいスキルは手作業なしで入ります。worktree からは実行しません（worktree を消すとリンクが切れるので、スクリプトが止めます）。`install.ps1` はまだ `scope` を見ません。
 
@@ -95,6 +95,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | [parallel-worktree-task](./meta/parallel-worktree-task/README.ja.md) | 実装役のサブエージェントを 1 体ずつ別の git worktree で並列に動かし、守り付きで取り込んで片付ける（main 側が汚れていたら止める、競合時は残す） |
 | [skill-candidates-from-logs](./meta/skill-candidates-from-logs/README.ja.md) | 過去のセッションのログから繰り返している処理（Bash コマンド、指示文の定型）を数え、スキルやスクリプトの候補を根拠付きで出す |
 | [task-eta](./meta/task-eta/README.ja.md) | 裏で動いているバックグラウンドタスクの進捗と残り時間を確かめる |
+| [qwen-delegate](./meta/qwen-delegate/README.ja.md) | 作業の一部を、手元の Ollama で動く qwen4 に任せる |
 | [orchestrator-model-split](./meta/orchestrator-model-split/README.ja.md) | 統括とサブエージェントでモデルを分ける設定と、既定が効かない場所 |
 
 ### blog
