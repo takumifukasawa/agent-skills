@@ -13,7 +13,7 @@
 # Exit codes: 2 = wrong usage or no settings file, 3 = the endpoint does not answer (nothing was sent),
 #   4 = it stopped partway: endpoint gone, no output for --idle seconds (600), longer than --max (1800), or an error.
 #   5 = another session on this machine is using it (nothing was sent).
-#   After 4 with --edit, files may be half-changed: the caller looks at the diff before taking over.
+#   130 = interrupted. After 4 or 130 with --edit, files may be half-changed: the caller looks at the diff before taking over.
 set -euo pipefail
 
 settings="${QWEN_DELEGATE_SETTINGS:-$HOME/.config/qwen-delegate/settings.json}"
@@ -34,6 +34,9 @@ while [ $# -gt 0 ]; do
     *) break ;;
   esac
 done
+for n in "$idle" "$max"; do
+  case "$n" in ''|*[!0-9]*) echo "qwen-run.sh: --idle and --max need whole seconds" >&2; exit 2 ;; esac
+done
 prompt="${1:-}"
 [ -n "$prompt" ] || { echo "qwen-run.sh: no prompt" >&2; exit 2; }
 [ -f "$settings" ] || { echo "qwen-run.sh: no settings file: $settings (see SKILL.md)" >&2; exit 2; }
@@ -44,27 +47,28 @@ url=$(sed -n 's/.*"ANTHROPIC_BASE_URL"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/
 curl -sf -m 5 -o /dev/null "${url%/}/api/tags" || {
   echo "qwen-run.sh: Ollama does not answer at $url" >&2; exit 3; }
 
-cd "$dir"
+cd "$dir" || exit 2
 work=$(mktemp -d)
 pid=""
 lock="${QWEN_DELEGATE_LOCK:-${XDG_CACHE_HOME:-$HOME/.cache}/qwen-delegate.lock}"
-locked=""
-stop() { [ -z "$pid" ] || { kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }; pid=""; }
-trap 'stop; rm -rf "$work"; [ -z "$locked" ] || rm -rf "$lock"' EXIT
-trap 'exit 130' INT TERM
+stop() {
+  [ -n "$pid" ] || return 0
+  kill "$pid" 2>/dev/null || true
+  for _ in 1 2 3 4 5; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -9 "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  pid=""
+}
+trap 'stop; rm -rf "$work"' EXIT
+trap 'exit 130' INT TERM HUP
 
-# One at a time: a second task makes both slower. mkdir is the atomic step; a lock whose owner is gone is taken over.
+# One at a time: a second task makes both slower. The system drops a flock when its last holder ends, so nothing
+# is left behind; claude inherits it, so a run whose script was killed still counts as busy.
 mkdir -p "$(dirname "$lock")"
-if ! mkdir "$lock" 2>/dev/null; then
-  owner=$(cat "$lock/pid" 2>/dev/null || true)
-  if [ -z "$owner" ] || kill -0 "$owner" 2>/dev/null; then
-    echo "qwen-run.sh: busy with another task (pid ${owner:-unknown}, lock $lock)" >&2; exit 5
-  fi
-  rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || true
-  mkdir "$lock" 2>/dev/null || { echo "qwen-run.sh: busy with another task" >&2; exit 5; }
-fi
-locked=1
-echo $$ > "$lock/pid"
+exec 9>>"$lock"
+perl -e 'use Fcntl ":flock"; open(my $f, ">>&=", 9) or die "flock: $!"; exit(flock($f, LOCK_EX | LOCK_NB) ? 0 : 5)' || {
+  echo "qwen-run.sh: busy with another task (lock $lock)" >&2; exit 5; }
+
 fail() {
   stop
   echo "qwen-run.sh: stopped partway: $1" >&2
