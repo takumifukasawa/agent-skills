@@ -88,6 +88,7 @@ Each skill folder has a `SKILL.md` (what Claude reads) and a `README.ja.md` (a J
 | [skill-candidates-from-logs](./meta/skill-candidates-from-logs/SKILL.md) | Count what past sessions of a project repeated (Bash commands, prompt boilerplate) and propose skills / scripts with the evidence |
 | [task-eta](./meta/task-eta/SKILL.md) | Check progress and estimate time remaining on a background Claude Code task |
 | [qwen-delegate](./meta/qwen-delegate/SKILL.md) | Hand a task to qwen4 on a local Ollama from a Claude session, read-only unless asked to edit |
+| [fable-review](./meta/fable-review/SKILL.md) | Have a Fable subagent check a plan, diff, document or answer, then verify its findings before reporting |
 | [orchestrator-model-split](./meta/orchestrator-model-split/SKILL.md) | Split models between the orchestrator and subagents (`CLAUDE_CODE_SUBAGENT_MODEL`) and know where the default does not apply |
 
 ### blog
