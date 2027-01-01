@@ -96,6 +96,7 @@ npx degit takumifukasawa/agent-skills/meta/skill-creator "${CLAUDE_CONFIG_DIR:-$
 | [skill-candidates-from-logs](./meta/skill-candidates-from-logs/README.ja.md) | 過去のセッションのログから繰り返している処理（Bash コマンド、指示文の定型）を数え、スキルやスクリプトの候補を根拠付きで出す |
 | [task-eta](./meta/task-eta/README.ja.md) | 裏で動いているバックグラウンドタスクの進捗と残り時間を確かめる |
 | [qwen-delegate](./meta/qwen-delegate/README.ja.md) | 作業の一部を、手元の Ollama で動く qwen4 に任せる |
+| [fable-review](./meta/fable-review/README.ja.md) | 計画・実装・文書などを Fable の subagent にチェックさせ、指摘を裏付けてから報告する |
 | [orchestrator-model-split](./meta/orchestrator-model-split/README.ja.md) | 統括とサブエージェントでモデルを分ける設定と、既定が効かない場所 |
 
 ### blog
