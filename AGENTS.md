@@ -20,7 +20,7 @@ Whether you use `meta/skill-creator`, `meta/retrospective-codify`, or edit a fil
      Codex's as `$CODEX_HOME`, else `~/.codex`. A skill that reads or writes there resolves it, or asks which
      profile, instead of hard-coding `~/.claude/...`.
 2. **Scan before you report the change as done**, not only at commit time:
-   `scripts/check-public.sh --all` (whole tree) — fix every hit by rewording, never by weakening the script.
+   `scripts/check-public.sh --all` (whole tree) and `scripts/check-skills.sh` (SKILL.md format) — fix every hit by rewording, never by weakening the script.
 3. **Commit only with the hook on.** `git config core.hooksPath .githooks` (`install.sh` sets it); the pre-commit hook
    runs `scripts/check-public.sh` on the added lines. Never `--no-verify`.
 

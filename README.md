@@ -173,7 +173,7 @@ Categories are for organizing this repo only. `install.sh` links skills **flat**
 - **Create one**: invoke the `skill-creator` skill ("I want to create a skill", "turn this workflow into a skill"). It generates a scaffold that follows the conventions.
 - **Register it**: add the skill to its plugin's `skills` list in `.claude-plugin/marketplace.json`, and check with `claude plugin validate .`.
 - **Bundled files** are referenced as `${CLAUDE_SKILL_DIR}/scripts/...` in SKILL.md, because a plugin runs from a cache copy, not from this checkout.
-- **Keep it public-safe**: this repo is public. Agents follow [AGENTS.md](./AGENTS.md): neutral terms only, `scripts/check-public.sh --all` before calling an edit done, and commits through the pre-commit hook (`git config core.hooksPath .githooks`, set by `install.sh`). Put your private terms (company / product / game / host names) in a gitignored `.public-check.local`, one regex per line.
+- **Keep it public-safe**: this repo is public. Agents follow [AGENTS.md](./AGENTS.md): neutral terms only, `scripts/check-public.sh --all` and `scripts/check-skills.sh` before calling an edit done, and commits through the pre-commit hook (`git config core.hooksPath .githooks`, set by `install.sh`). Put your private terms (company / product / game / host names) in a gitignored `.public-check.local`, one regex per line.
 - **Try one inside this repo**: symlink it into `.claude/skills/` (git-ignored), e.g. `ln -snf ../../meta/skill-creator .claude/skills/skill-creator`.
 
 ### What a skill is

@@ -1,6 +1,6 @@
 ---
 name: verify-in-unity
-description: Unity MCP (Unity_RunCommand / Unity_GetConsoleLogs / Unity_Camera_Capture) を使い、実装した変更を AI 自身が Unity Editor 内で検証する自己検証フロー。コンパイル確認 → play mode 突入 → UI をボタン経由で無人操作 → ログ/実行時アサート/スクショで確認 → 原状復帰、まで一気通貫。発火例: "Unity で検証して", "実機/エディタで動作確認して", "無人でスモークテストして", "play mode で確かめて", "自己検証して", "verify in unity", Unity プロジェクトで実装を終えた直後に「動くか確認したい」と言われた時。Unity MCP が繋がっていないセッションでは使えない (その場合はユーザーに Editor 起動と MCP 接続を依頼する)。
+description: Unity MCP (Unity_RunCommand / Unity_GetConsoleLogs / Unity_Camera_Capture) を使い、実装した変更を AI 自身が Unity Editor 内で検証する自己検証フロー。コンパイル確認 → play mode 突入 → UI をボタン経由で無人操作 → ログ/実行時アサート/スクショで確認 → 原状復帰、まで一気通貫。発火例 - "Unity で検証して", "実機/エディタで動作確認して", "無人でスモークテストして", "play mode で確かめて", "自己検証して", "verify in unity", Unity プロジェクトで実装を終えた直後に「動くか確認したい」と言われた時。Unity MCP が繋がっていないセッションでは使えない (その場合はユーザーに Editor 起動と MCP 接続を依頼する)。
 compatibility: Unity MCP (Unity relay) ツール群が接続されたセッション + 起動中の Unity Editor
 ---
 

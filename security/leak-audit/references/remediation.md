@@ -1,5 +1,8 @@
 # Remediation playbook
 
+Contents: 0. Secrets first / 1. Pick the removal strategy (filter-repo, recreate the repo) / 2. Chase down the copies /
+3. Verify / 4. Prevent recurrence (git hooks, agent hook for `gh`) / Worked examples (template repo, skills repo)
+
 Read this when a real hit is in git history or has already been pushed.
 
 ## 0. Secrets first

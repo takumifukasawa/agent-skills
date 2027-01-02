@@ -39,6 +39,10 @@ description: <when to use it, stated concretely; pack in the triggering words/si
 Rules:
 - `name` is kebab-case and matches the directory name.
 - The `description` is what makes the skill trigger. Claude decides whether to fire based on the description alone, so list the words and situations the user is likely to say. Be "pushy" — explicitly state the contexts where the skill applies. Vague descriptions cause missed triggers or misfires.
+- In `agent-skills`, `scripts/check-skills.sh` (run by the pre-commit hook) checks the mechanical limits from Anthropic's skill authoring best practices: `name` at most 64 characters without `claude` / `anthropic`; `description` at most 1,024 characters, without `<tags>` (write `draft.md`, not `<path>`) and valid as unquoted YAML (no `: ` or ` #` inside); SKILL.md under 500 lines; `Contents:` at the top of a reference file over 100 lines. For a skill elsewhere, pass the folder that holds the skills.
+- When a neighboring skill could fire on the same words, say in the `description` what this one is *not* for and name the other skill.
+- When the body offers a choice, name one default and when to leave it. A bare list of options makes the result vary from run to run.
+- Link every reference file from SKILL.md itself. A file reachable only through another reference tends to be read partially or missed.
 - Avoid heavy use of rigid all-caps commands like `ALWAYS`/`NEVER` in the body. Explaining *why* a step matters makes Claude follow it more reliably.
 - The body can be long (it is read only when the skill fires). Put steps, checklists, and examples in it.
 

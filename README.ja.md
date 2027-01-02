@@ -181,7 +181,7 @@ agent-skills/
 - **作る**: `skill-creator` スキルを呼びます（「スキルを作りたい」「この手順をスキルにして」など）。規約に沿った雛形を作ってくれます。
 - **登録する**: `.claude-plugin/marketplace.json` の、そのカテゴリのプラグインの `skills` に追加し、`claude plugin validate .` で確かめます。
 - **同梱ファイル**は `SKILL.md` から `${CLAUDE_SKILL_DIR}/scripts/...` の形で参照します。プラグインはこの checkout ではなく、キャッシュにコピーされたものから動くためです。
-- **公開しても安全に保つ**: このリポジトリは公開です。エージェントは [AGENTS.md](./AGENTS.md) に従います。固有の名前は書かない、編集を終える前に `scripts/check-public.sh --all` を回す、コミットは pre-commit フック経由（`git config core.hooksPath .githooks`。`install.sh` が設定）。会社・製品・ゲーム・ホストなどの固有名は、git 管理外の `.public-check.local` に 1 行 1 正規表現で書いておきます。
+- **公開しても安全に保つ**: このリポジトリは公開です。エージェントは [AGENTS.md](./AGENTS.md) に従います。固有の名前は書かない、編集を終える前に `scripts/check-public.sh --all` と `scripts/check-skills.sh`（SKILL.md の書式）を回す、コミットは pre-commit フック経由（`git config core.hooksPath .githooks`。`install.sh` が設定）。会社・製品・ゲーム・ホストなどの固有名は、git 管理外の `.public-check.local` に 1 行 1 正規表現で書いておきます。
 - **このリポジトリで試す**: `.claude/skills/` にシンボリックリンクを張ります（git 管理外）。例: `ln -snf ../../meta/skill-creator .claude/skills/skill-creator`
 
 ### スキルとは

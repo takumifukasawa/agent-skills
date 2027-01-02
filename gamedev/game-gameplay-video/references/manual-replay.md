@@ -1,5 +1,7 @@
 # Record a hand-played take, replay it headless
 
+Contents: What to pin, from outside / Recording and replaying the input / Traps
+
 When an autopilot can't look human enough, the user plays by hand (`manual` mode) — but
 then every change to the ad (another size, other looks, another cut, a capture-only tweak
 that doesn't touch gameplay) would mean playing again, and no two hand-played takes are

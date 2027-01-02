@@ -1,6 +1,6 @@
 ---
 name: orchestrator-model-split
-description: Set up and run Claude Code with a model split between the orchestrator (main loop) and subagents/workers — e.g. orchestrator on Opus, cheap fan-out workers on Sonnet/Haiku. Configures CLAUDE_CODE_SUBAGENT_MODEL in settings.json and explains where the default does NOT apply (Workflow agent() calls, forks). Trigger phrases: "オーケストレーターを○○に", "サブエージェントのモデルを変えたい/opusにしたい", "モデル分担", "実行側だけ強いモデルにして", "set subagent model", "CLAUDE_CODE_SUBAGENT_MODEL", "orchestrator/worker model split", "spawn agents on a different model".
+description: Set up and run Claude Code with a model split between the orchestrator (main loop) and subagents/workers — e.g. orchestrator on Opus, cheap fan-out workers on Sonnet/Haiku. Configures CLAUDE_CODE_SUBAGENT_MODEL in settings.json and explains where the default does NOT apply (Workflow agent() calls, forks). Trigger phrases - "オーケストレーターを○○に", "サブエージェントのモデルを変えたい/opusにしたい", "モデル分担", "実行側だけ強いモデルにして", "set subagent model", "CLAUDE_CODE_SUBAGENT_MODEL", "orchestrator/worker model split", "spawn agents on a different model".
 ---
 
 # orchestrator-model-split

@@ -1,5 +1,8 @@
 # Houdini (SOP networks and HDAs)
 
+Contents: Reading the network / Getting inside an HDA / The six parts, in Houdini terms / Data structure to teach
+along the way / Stage types and what each teaches / Pitfalls while teaching
+
 Read this when the pipeline is a Houdini SOP network or an HDA. Paths below are written as the Houdini UI shows
 them; menu names can differ between versions, so check them in the user's version when a step depends on one.
 

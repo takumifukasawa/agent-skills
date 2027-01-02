@@ -1,6 +1,6 @@
 ---
 name: version-history-update
-description: プロジェクトの「バージョン別変更履歴 / changelog」ドキュメントを、リポジトリ内の版シグナル源(AB/実験の定義・設定 variant の memo・分析の結論・配信ロールアウト表・release コミット)から再抽出して非破壊マージで更新する。以下のような時に発火: "バージョン履歴を更新", "changelog に新 version を追加", "VersionHistory を更新して", "この版でやったことを履歴に追記", "update version history / changelog", "record what changed in vN". 特に AB テスト/フィーチャーフラグの variant を回しながらリリースするプロダクト(ハイパーカジュアル等)で、各版の「やったこと + 結果(勝ち/null/ドロップ)」を1箇所に保つのに使う。
+description: プロジェクトの「バージョン別変更履歴 / changelog」ドキュメントを、リポジトリ内の版シグナル源(AB/実験の定義・設定 variant のメモ・分析の結論・配信ロールアウト表・release コミット)から再抽出して非破壊マージで更新する。発火例 - "バージョン履歴を更新", "changelog に新 version を追加", "VersionHistory を更新して", "この版でやったことを履歴に追記", "update version history / changelog", "record what changed in vN". 特に AB テスト/フィーチャーフラグの variant を回しながらリリースするプロダクト(ハイパーカジュアル等)で、各版の「やったこと + 結果(勝ち/null/ドロップ)」を1箇所に保つのに使う。
 ---
 
 # version-history-update — 版シグナル源から変更履歴を更新する

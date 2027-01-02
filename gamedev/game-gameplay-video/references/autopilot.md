@@ -1,5 +1,8 @@
 # Writing an auto-play autopilot (and why it's hard)
 
+Contents: General principles (any genre) / Worked example: a one-tap "thread the gap" game / A human-looking autopilot
+that always clears (for ads)
+
 `auto` mode is convenient B-roll, but a bot that plays *by the real rules* and
 still scores is genuinely hard. If authenticity matters, prefer `manual`.
 
