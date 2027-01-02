@@ -101,6 +101,54 @@ class Candidates(unittest.TestCase):
         self.git("commit", "-q", "-m", "merge")
         self.assertIn("zorvexa", self.gate("--range", "HEAD --not base"))
 
+    def kinds(self, text):
+        self.write("../t.txt", text)
+        out = self.run_script("--names", "--strict", "--top", "0", "--text", os.path.join(self.tmp.name, "t.txt")).stdout
+        return {f[2]: f[1] for f in (line.split("\t") for line in out.splitlines() if not line.startswith("#"))}
+
+    def test_ordinary_japanese_words_are_guesses_but_names_are_not(self):
+        k = self.kinds("マテリアル\nオフ\nコンパイル\nつきの\n")
+        self.assertEqual({k.get(w) for w in ("マテリアル", "オフ", "コンパイル", "つきの")}, {"ja-guess"}, k)
+        # a surname in the dictionary, however frequent; a made-up name that is in no word list
+        # (the surname is assembled: once a name is in this repo, a push gate no longer reports it)
+        k = self.kinds("田" + "中\nサンプラリア\n")
+        self.assertEqual({w: v for w, v in k.items() if v not in ("ja-proper-org", "ja-proper-person")}, {})
+        self.assertEqual(len(k), 2)
+
+    def test_ticket_key_inside_a_file_name(self):
+        key = "FOO" + "-2"
+        self.assertEqual(self.kinds(f"see 1-{key}.jpg")[key], "ticket-in-filename")
+        self.assertEqual(self.kinds(f"see 1-{key}.jpg\nfixes {key}")[key], "ticket-key")
+
+    def test_base_reads_the_tree_once_however_many_terms(self):
+        names = [f"zorv{i:03d}x-quil" for i in range(600)]
+        self.commit("a.md", "\n".join(names[:300]))
+        self.git("tag", "base")
+        self.commit("b.md", "\n".join(names))
+        trace = os.path.join(self.tmp.name, "trace")
+        os.environ["GIT_TRACE"] = trace
+        try:
+            found = self.gate("--range", "HEAD --not base", "--base", "base")
+        finally:
+            del os.environ["GIT_TRACE"]
+        self.assertEqual({n for n in found if n.startswith("zorv")}, set(names[300:]))
+        with open(trace, encoding="utf-8") as f:
+            runs = [line for line in f if "built-in: git" in line]
+        self.assertEqual(sum("git cat-file" in r for r in runs), 1)
+        self.assertFalse([r for r in runs if "git grep" in r])
+
+    def test_each_text_is_scanned_once_for_all_terms(self):
+        sys.path.insert(0, os.path.dirname(SCRIPT))
+        import find_candidates
+        terms = {"foo", "foo-bar", "_lead", "tail-", "a.b"}
+        for text, want in (("foo-barn foot", {"foo"}), ("x_lead _lead", {"_lead"}), ("x_lead", set()), ("tail-x", set()),
+                           ("tail- a.b.", {"tail-", "a.b"}), ("foo-bar", {"foo", "foo-bar"}), ("", set())):
+            self.assertEqual(find_candidates.WholeWords(terms).find(text), want, text)
+
+    def test_timeout(self):
+        r = self.run_script("--timeout", "0.001", "--text", SCRIPT, code=3)
+        self.assertIn("not finished", r.stderr)
+
     def test_base_hides_whole_words_only(self):
         self.commit("a.py", "zorvexa = 1  # quildraxes, サンプラリア")
         self.git("tag", "base")

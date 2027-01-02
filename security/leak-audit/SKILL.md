@@ -68,7 +68,7 @@ janome or wordfreq is missing. This takes seconds:
 
 ```bash
 uv run --no-project --with janome --with wordfreq python ${CLAUDE_SKILL_DIR}/scripts/find_candidates.py \
-  --range "HEAD --not origin/main" --base origin/main --names --strict --top 0
+  --range "HEAD --not origin/main" --base origin/main --names --strict --top 0 --timeout 180
 ```
 
 `--text FILE` checks a text about to be posted the same way.

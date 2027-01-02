@@ -44,13 +44,17 @@ Schedules: a date near release / launch / deadline words (unannounced plans).
 --base COMMIT hide terms that the tree of COMMIT already contains as whole words (repeatable). For a push gate:
               what the reviewed base branch already publishes is not news. File names of the tree count too.
 --names       leave out the "metric" and "schedule" lines: they are not names.
+--timeout S   give up after S seconds and exit 3, so that a gate never hangs.
 --strict      exit 2 when janome or wordfreq is missing or git fails, instead of falling back to a weaker check.
 
 A general verb that is capitalized only because it starts a sentence or a commit subject ("Rename the file") is not
 listed. The verbs are a fixed list: a frequency limit would hide company and product names as well.
 
 Output: count, kind, term, first location. It is a candidate list, not a verdict: most hits are ordinary
-technical words. Exit 0, also with candidates; 2 when --strict could not check.
+technical words. Exit 0, also with candidates; 2 when --strict could not check; 3 on --timeout.
+Kinds to read with care: "ja-guess" is an ordinary-looking word that the Japanese analysis took for a company or a
+person (a frequent word missing from its dictionary, hiragana only, or in GENERAL_JA); real names can be among them.
+"ticket-in-filename" looks like a ticket key but is part of a file name.
 """
 import argparse
 import collections
@@ -59,6 +63,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 
 ASSET = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)\.(glb|gltf|fbx|obj|blend|usdz?|png|jpe?g|webp|gif|psd|tga|exr|hdr|"
                    r"ktx2|wav|mp3|ogg|m4a|mp4|mov|webm|prefab|unity|asset|mat|anim|controller|ttf|otf|atlas|spine)\b", re.I)
@@ -77,6 +82,12 @@ PLAN = re.compile(r"リリース|ローンチ|公開予定|発表|締め?切り?
 DATE = re.compile(r"\b20\d\d[-/.年]\s?\d{1,2}(?:[-/.月]\s?\d{1,2})?|\d{1,2}月\d{1,2}日|\bQ[1-4]\s?20\d\d|"
                   r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s\d{1,2}\b")
 PROSE_EXT = {".md", ".mdx", ".txt", ".rst", ".adoc", ".org", ""}
+HIRAGANA = re.compile(r"[ぁ-んー]+")
+# Ordinary words that janome's dictionary lists as a company (kind "ja-guess", not "ja-proper-org").
+GENERAL_JA = set("""
+アクティブ アシスト アドバンス アルファ アワード アース オピニオン オーブン キーパー コンパイル スクエア スケーター スパーク ソード
+タイアップ タック チェックポイント トラベラー ピラー フィード フレンドリー プレ プロトン マップ ユニバース ユニーク
+""".split())
 KATAKANA = re.compile(r"[ァ-ヴー]{3,}")
 JA_CHUNK = re.compile(r"[ぁ-んァ-ヴー一-龥々〆ヵヶ]+[A-Za-z0-9ァ-ヴー一-龥]*")
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*")
@@ -122,6 +133,8 @@ upgrade upload use validate verify warn wire wrap write
 SENTENCE_START = re.compile(r"(?:^\s*|[.!?:;]\s+|[。！？：「『（]\s*|(?:^|\s)(?:[-*+>#|]+|//+|/\*+|<!--|\d+[.)])\s+|[\"'`(\[]\s*)$")
 CLAUDE_TRAILER = re.compile(r"^\s*Co-Authored-By: Claude [A-Za-z0-9 .()-]*<noreply@anthropic\.com>\s*$", re.I)
 STRICT = False
+# Kinds that say "this is a name". When a term is found both ways, they win over the weaker kinds.
+FIRM = {"ja-org", "ja-proper-org", "ja-proper-person", "app-id", "ticket-key"}
 
 
 class CannotCheck(Exception):
@@ -262,26 +275,55 @@ def text_sources(path):
             yield f"TEXT:{i}", line
 
 
-def base_lines(commit, terms):
-    """(location, text) for the lines and file names of the commit's tree that contain one of the terms."""
-    git("rev-parse", "--verify", "-q", commit + "^{commit}")
-    for path in git("ls-tree", "-r", "--name-only", commit).split("\n"):
+def base_texts(commit):
+    """(path, text) of every text file in the commit's tree, in one pass; then one (None, path) per file name."""
+    files = []
+    for entry in git("ls-tree", "-r", "-z", "--full-tree", commit).split("\0"):
+        meta, _, path = entry.partition("\t")
         if path:
-            yield "FILENAME", path
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as f:
-        f.write("\n".join(terms) + "\n")
-    try:
-        # exit 1 = no line matches
-        out = git("grep", "-I", "-i", "-F", "--full-name", "-z", "-n", "--no-color", "-f", f.name, commit, ok=(0, 1))
-    finally:
-        os.unlink(f.name)
-    for line in out.split("\n"):
-        part = line.split("\0", 2)
-        if len(part) == 3:
-            yield f"{part[0].partition(':')[2]}:{part[1]}", part[2]
+            yield None, path
+            if meta.startswith("100"):  # not a symlink or a submodule
+                files.append((meta.split()[2], path))
+    with tempfile.TemporaryFile() as ids:
+        ids.write("".join(sha + "\n" for sha, _ in files).encode())
+        ids.seek(0)
+        with subprocess.Popen(["git", "cat-file", "--batch"], stdin=ids, stdout=subprocess.PIPE) as p:
+            for _, path in files:
+                head = p.stdout.readline().split()
+                if len(head) != 3 or head[1] != b"blob":
+                    raise CannotCheck(f"git cat-file failed on {commit}")
+                data = p.stdout.read(int(head[2]) + 1)[:-1]
+                if b"\0" not in data[:8000]:
+                    yield path, data.decode("utf-8", "replace")
 
 
-def make_ja_tokenizer():
+class WholeWords:
+    """Finds which of many terms occur as whole words, reading each text once however many terms there are."""
+    RUN = re.compile(r"[a-z0-9]+")
+
+    def __init__(self, terms):
+        self.by_run = {}  # first run of letters and digits -> [(term, where that run starts in it)]
+        for t in terms:
+            m = self.RUN.search(t)
+            if m:
+                self.by_run.setdefault(m.group(), []).append((t, m.start()))
+
+    def find(self, low):
+        found = set()
+        for m in self.RUN.finditer(low):
+            for t, offset in self.by_run.get(m.group(), ()):
+                a = m.start() - offset
+                b = a + len(t)
+                if (t not in found and a >= 0 and low.startswith(t, a) and not (offset and a and self.RUN.match(low[a - 1]))
+                        and not self.RUN.match(low[b:b + 1])):
+                    found.add(t)
+        for t in found:
+            run = self.RUN.search(t).group()
+            self.by_run[run] = [e for e in self.by_run[run] if e[0] != t]
+        return found
+
+
+def make_ja_tokenizer(well_known):
     try:
         from janome.tokenizer import Tokenizer
     except ImportError:
@@ -293,12 +335,21 @@ def make_ja_tokenizer():
             pos = tok.part_of_speech.split(",")
             if pos[0] != "名詞" or len(tok.surface) < 2:
                 continue
-            if pos[1] == "固有名詞":
+            if pos[1] == "固有名詞" and pos[2] in ("組織", "人名") and (
+                    HIRAGANA.fullmatch(tok.surface) or tok.surface in GENERAL_JA
+                    or getattr(tok, "node_type", "") == "UNKNOWN" and well_known(tok.surface)):
+                yield tok.surface, "ja-guess"
+            elif pos[1] == "固有名詞":
                 yield tok.surface, "ja-proper-" + {"人名": "person", "組織": "org", "地域": "place"}.get(pos[2], "noun")
             elif getattr(tok, "node_type", "") == "UNKNOWN" and not tok.surface.isascii():
                 yield tok.surface, "ja-unknown"
 
     return tokens
+
+
+def give_up(seconds):
+    print(f"[leak-audit] could not check for names: not finished after {seconds:g} seconds", file=sys.stderr, flush=True)
+    os._exit(3)
 
 
 def main():
@@ -310,6 +361,7 @@ def main():
     ap.add_argument("--base", action="append", default=[], metavar="COMMIT", help="hide terms this commit's tree has")
     ap.add_argument("--names", action="store_true", help="leave out metric and schedule lines")
     ap.add_argument("--strict", action="store_true", help="exit 2 when a dictionary is missing or git fails")
+    ap.add_argument("--timeout", type=float, metavar="SECONDS", help="give up after this long and exit 3")
     ap.add_argument("--known", help="reviewed public terms to hide (default .public-check.known if present)")
     ap.add_argument("--common", type=float, default=3.5, help="wordfreq zipf threshold for 'common English word'")
     ap.add_argument("--words", default="/usr/share/dict/words", help="word list used when wordfreq is missing")
@@ -320,6 +372,10 @@ def main():
         ap.error("--history, --range and --text exclude each other")
     global STRICT
     STRICT = a.strict
+    if a.timeout:
+        t = threading.Timer(a.timeout, give_up, [a.timeout])
+        t.daemon = True
+        t.start()
     for name in ("known", "text"):
         if getattr(a, name):
             setattr(a, name, os.path.abspath(getattr(a, name)))
@@ -337,7 +393,7 @@ def main():
         raise CannotCheck("wordfreq is not available")
     if note:
         print(f"[note] {note}. Run with: uv run --with janome --with wordfreq python find_candidates.py", file=sys.stderr)
-    ja = make_ja_tokenizer()
+    ja = make_ja_tokenizer(make_common_ja(3.0))
     if ja is None and STRICT:
         raise CannotCheck("janome is not available")
     if ja is None:
@@ -356,7 +412,8 @@ def main():
         if key in known:
             return
         count[key] += 1
-        kind.setdefault(key, k)
+        if key not in kind or (k in FIRM and kind[key] not in FIRM):
+            kind[key] = k
         first.setdefault(key, (term, loc))
 
     def extract(loc, text, add):
@@ -369,6 +426,7 @@ def main():
         # files without an extension are often scripts, where "unlisted" would list every variable
         plain = prose and (os.path.splitext(fname)[1] != "" or loc.startswith(("FILENAME", "REF", "TEXT"))
                            or loc.endswith("COMMIT_MSG"))
+        names = [m.span() for m in ASSET.finditer(text)]
         for m in ASSET.finditer(text):
             add(m.group(0).split("/")[-1], "asset", loc)
         for m in JA_ORG.finditer(text):
@@ -377,7 +435,8 @@ def main():
             add(m.group(0), "app-id", loc)
         for m in TICKET.finditer(text):
             if m.group(1) not in TICKET_NOT:
-                add(m.group(0), "ticket-key", loc)
+                in_name = loc.startswith("FILENAME") or any(a <= m.start() and m.end() <= b for a, b in names)
+                add(m.group(0), "ticket-in-filename" if in_name else "ticket-key", loc)
         for m in KPI.finditer("" if a.names else text):  # one candidate per line, however many KPI words it has
             if KPI_NUM.search(text[max(0, m.start() - 20): m.end() + 30]):
                 add(text.strip()[:70], "metric", loc)
@@ -389,7 +448,7 @@ def main():
                 for term, k in ja(chunk):
                     # tagged proper nouns stay even when frequent (company names are); unknown words that are
                     # just common loanwords (リポジトリ, アセット) go.
-                    if k.startswith("ja-proper") or not common_ja(term):
+                    if k.startswith("ja-proper") or k == "ja-guess" or not common_ja(term):
                         add(term, k, loc)
         elif not text.isascii():
             for term in KATAKANA.findall(text):
@@ -431,13 +490,18 @@ def main():
             break
         seen = set()
         # Latin terms: any whole-word use counts, whatever the file. Others: the same term must come out of the line.
-        latin = {k: re.compile(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])") for k in count if k.isascii()}
-        other = [k for k in count if not k.isascii()]
-        for loc, text in base_lines(commit, sorted(count)):
-            low = text.lower()
-            seen.update(k for k, rx in latin.items() if k not in seen and k in low and rx.search(low))
-            if any(k in low for k in other if k not in seen):  # the analysis is slow: only lines that can matter
-                extract(loc, text, lambda term, kind_, loc_: seen.add(term.lower()))
+        words = WholeWords(k for k in count if k.isascii())
+        other = {k for k in count if not k.isascii()}
+        for path, text in base_texts(commit):
+            seen |= words.find(text.lower())
+            other -= seen
+            if not other or text.isascii():
+                continue
+            here = [k for k in other if k in text.lower()]
+            for line in text.split("\n") if here else ():  # the analysis is slow: only lines that can matter
+                low = line.lower()
+                if any(k in low and k not in seen for k in here):
+                    extract(path or "FILENAME", line, lambda term, kind_, loc_: seen.add(term.lower()))
         for key in seen & set(count):
             del count[key]
 
