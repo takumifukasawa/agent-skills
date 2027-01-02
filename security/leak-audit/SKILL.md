@@ -94,7 +94,7 @@ python ${CLAUDE_SKILL_DIR}/scripts/scan.py --history [--terms FILE]
 ```
 
 Run it from inside the target repo. It reports per rule: home paths, e-mails, private workspace links, token-shaped
-secrets, `password = "..."`-style assignments, internal hosts, private IP addresses, ad / analytics ids (AdMob `ca-app-pub-`,
+secrets, `password = "..."`-style assignments, database URLs with a password in them, internal hosts, private IP addresses, ad / analytics ids (AdMob `ca-app-pub-`,
 GA `G-` / `UA-`, GTM, Meta pixel), cloud project hosts and ids (Firebase, App Engine, GCS / S3 buckets,
 `project_id`), chat ids (Slack mentions and channel ids), sensitive file names (`.env`, `id_rsa`, `*.pem`,
 `credentials.json`, ...) and private terms. `--tree` also prints INFO on metadata embedded in media files (EXIF /

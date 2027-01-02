@@ -57,6 +57,11 @@ RULES = [
      r"gh[ousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|"
      r"AIza[0-9A-Za-z_-]{35})|BEGIN [A-Z ]*PRIVATE KEY|hooks\.slack\.com/services/"),
     ("credential assignment", r"""(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["'][^"'\s]{8,}"""),
+    # A database / queue URL with a password in it, whatever the host (gitleaks has no rule for it). Not reported: a
+    # variable or a masked value (${DB_PASS}, {pw}, <pw>, %s, ***), a stock placeholder, and user == password (local defaults).
+    ("credential in URL", r"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver)(?:\+[a-z0-9]+)?://"
+     r"(?P<dbuser>[^\s:/@\"'<>{}$%*]*):(?!(?P=dbuser)@|(?:pass|password|passwd|pw|pwd|secret|xxx+|changeme|example|your[-_]?password|%s)@)"
+     r"[^\s/@\"'<>{}$*]+@"),
     ("ad / analytics ID", r"ca-app-pub-\d{16}|(?-i:\b(G-[A-Z0-9]{10}|UA-\d{4,10}-\d{1,4}|GTM-[A-Z0-9]{6,8}|AW-\d{9,11})\b)|"
      r"fbq\(\s*['\"]init['\"]\s*,\s*['\"]\d{15,16}"),
     ("cloud project", r"[a-z0-9-]+\.(firebaseio\.com|firebaseapp\.com|appspot\.com)|\"project_id\"\s*:\s*\"[^\"]+\"|"
