@@ -36,5 +36,5 @@
 - `scripts/hook.py` — git フックの入口（pre-push / commit-msg / pre-commit）と、エージェントの PreToolUse フックの入口（pretool。`gh` での issue・PR・コメントの投稿を検査）。`scan.py` と gitleaks を束ねる
 - `assets/leak-audit-hook.sh` — リポジトリに置く呼び出し口。PC ごとに違うスキルの置き場所と Python を探す
 - `scripts/external.py` — gitleaks・trufflehog・exiftool のうち入っているものを実行して、結果をまとめる
-- `scripts/find_candidates.py` — 固有名詞・ID・数値・予定の候補を洗い出す（`uv run --with janome --with wordfreq python ...` で実行。どちらも Python だけで動くパッケージで、uv が使い捨ての環境に入れます）
+- `scripts/find_candidates.py` — 固有名詞・ID・数値・予定の候補を洗い出す（`uv run --with janome --with wordfreq python ...` で実行。どちらも Python だけで動くパッケージで、uv が使い捨ての環境に入れます）。`--range` と `--base` で、push する commit のうち、基点のブランチにまだ無い語だけを出せます。`--strict` を付けると、辞書が無いときや git が失敗したときに、弱い検査で続けずに失敗で終わります
 - `references/remediation.md` — 見つかったあとの対処手順（filter-repo のレシピ、作り直しの手順、コピーの回収、実例）

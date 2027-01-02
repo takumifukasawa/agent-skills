@@ -8,6 +8,8 @@ numbers next to business-metric words (CPI, retention, 売上 ...), and dates ne
 Confirmed private names go into the terms file and scan.py then checks every layer for them.
 
     uv run --with janome --with wordfreq python find_candidates.py [--history] [--known FILE] [--top N]
+    ... find_candidates.py --range "TIP --not BASE" --ref REF --base BASE --names --strict --top 0   (a push gate)
+    ... find_candidates.py --text FILE --names --strict --top 0                       (text about to be posted)
 
 Run inside the repo. Works on macOS, Linux and Windows (janome and wordfreq are pure-Python pip packages;
 uv fetches them into a throwaway environment).
@@ -35,8 +37,20 @@ Schedules: a date near release / launch / deadline words (unannounced plans).
               hidden, so each run shows only new candidates. Defaults to .public-check.known here, else (it is
               gitignored, so a linked worktree lacks it) the one in the main working tree. Keep it gitignored: it is review state, not repo content.
 
+--range REVS  only what the commits REVS selects publish: added lines, names of added files, commit messages
+              (Claude's own Co-Authored-By trailer is skipped). REVS is split on spaces, as in scan.py.
+--ref NAME    with --range: a ref name that is published too (repeatable).
+--text FILE   only the text of FILE.
+--base COMMIT hide terms that the tree of COMMIT already contains as whole words (repeatable). For a push gate:
+              what the reviewed base branch already publishes is not news. File names of the tree count too.
+--names       leave out the "metric" and "schedule" lines: they are not names.
+--strict      exit 2 when janome or wordfreq is missing or git fails, instead of falling back to a weaker check.
+
+A general verb that is capitalized only because it starts a sentence or a commit subject ("Rename the file") is not
+listed. The verbs are a fixed list: a frequency limit would hide company and product names as well.
+
 Output: count, kind, term, first location. It is a candidate list, not a verdict: most hits are ordinary
-technical words. Exit 0 always.
+technical words. Exit 0, also with candidates; 2 when --strict could not check.
 """
 import argparse
 import collections
@@ -44,6 +58,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 ASSET = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)\.(glb|gltf|fbx|obj|blend|usdz?|png|jpe?g|webp|gif|psd|tga|exr|hdr|"
                    r"ktx2|wav|mp3|ogg|m4a|mp4|mov|webm|prefab|unity|asset|mat|anim|controller|ttf|otf|atlas|spine)\b", re.I)
@@ -83,9 +98,49 @@ args kwargs init src lib dist tmp env dotenv cdn cors csp xss csrf ci cd gha png
 """.split())
 
 
-def git(*args):
-    r = subprocess.run(["git", *args], capture_output=True, text=True, errors="replace")
+# Verbs that open commit subjects and sentences. Only their capitalized form at the start of a sentence is skipped.
+VERBS = set("""
+accept adapt add adjust align allow annotate append apply archive assert assign attach audit avoid backfill backport
+batch block bump bundle cache call cancel catch change check clamp clarify clean clear clone collapse collect combine
+commit compare compile compress compute configure confirm consolidate convert copy correct create debounce debug
+declare decouple decrease deduplicate default defer define delete deprecate derive describe detect disable disallow
+discard display document downgrade drop dedupe edit embed emit enable enforce ensure escape exclude expand explain
+export expose extend extract filter find fix flatten flush follow force format generate group guard handle hide hoist
+ignore implement import improve include increase inherit initialize inline insert inspect install integrate introduce
+invert invoke isolate keep launch limit link list load localize lock log lower make mark match measure memoize merge
+migrate minify mock modernize move mute name normalize note omit open optimize order override package parse pass patch
+pause pin polish port prefer preload prepare preserve prevent print prune publish pull push query quote raise read
+rebase rebuild recompute record recreate reduce refactor refer refine reformat refresh refuse register reject release
+reload remove rename render reorder reorganize replace report request require rerun reset resize resolve respect
+restore restrict restructure retry return reuse revert review reword rewrite rework rollback rotate round run sanitize
+save scan schedule scope select send separate serialize set shorten show shrink silence simplify skip sort specify
+split stabilize start stop store streamline strip stub support suppress swap switch sync synchronize tag test throttle
+tidy tighten toggle track translate trim tune tweak undo unify uninstall unlink unlock unpin unskip unwrap update
+upgrade upload use validate verify warn wire wrap write
+""".split())
+# What may stand before a word that starts a sentence: nothing, a comment / list / quote mark, or the end of another.
+SENTENCE_START = re.compile(r"(?:^\s*|[.!?:;]\s+|[。！？：「『（]\s*|(?:^|\s)(?:[-*+>#|]+|//+|/\*+|<!--|\d+[.)])\s+|[\"'`(\[]\s*)$")
+CLAUDE_TRAILER = re.compile(r"^\s*Co-Authored-By: Claude [A-Za-z0-9 .()-]*<noreply@anthropic\.com>\s*$", re.I)
+STRICT = False
+
+
+class CannotCheck(Exception):
+    pass
+
+
+def git(*args, ok=(0,)):
+    r = subprocess.run(["git", "-c", "core.quotepath=off", *args], capture_output=True, encoding="utf-8", errors="replace")
+    if STRICT and r.returncode not in ok:
+        raise CannotCheck(f"git {args[0]} failed: {r.stderr.strip()[-200:]}")
     return r.stdout
+
+
+def is_opening_verb(word, before):
+    """A general verb (or its -s / -ed / -ing form) at the start of a sentence."""
+    w = word.lower()
+    forms = {w, w[:-1], w[:-2], w[:-3], w[:-3] + "e"} if w.endswith("ing") else {w, w[:-1], w[:-2]}
+    forms |= {f[:-1] for f in list(forms) if len(f) > 3 and f[-1:] == f[-2:-1]}  # dropped -> drop
+    return bool(forms & VERBS) and bool(SENTENCE_START.search(before))
 
 
 def make_common(threshold, words_path):
@@ -111,7 +166,9 @@ def make_common_ja(threshold=2.5):
         from wordfreq import get_frequency_dict
         d = get_frequency_dict("ja")
         return lambda w: d.get(w, 0) and math.log10(d[w]) + 9 >= threshold
-    except Exception:
+    except Exception as e:
+        if STRICT:
+            raise CannotCheck(f"wordfreq's Japanese list is not available: {e}")
         return lambda w: False
 
 
@@ -171,6 +228,59 @@ def sources(history):
                 yield f"{sha}:COMMIT_MSG", line
 
 
+def range_sources(revs, refs):
+    """What pushing these commits publishes. --cc adds what a merge commit itself wrote (lines new to all parents)."""
+    revs = revs.split()
+    commit, path, width = "", "", 1
+    for line in git("log", *revs, "-p", "--cc", "-U0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/",
+                    "--format=commit %H").split("\n"):
+        if line.startswith("commit ") and len(line) == 47:
+            commit, path = line[7:17], ""
+        elif line.startswith("diff --"):
+            path, width = "", 1
+        elif line.startswith("+++ ") and not path:
+            path = line[6:].rstrip("\t") if line.startswith("+++ b/") else ""
+        elif line.startswith("@@"):
+            width = len(line) - len(line.lstrip("@")) - 1
+        elif path and line.startswith("+" * width):
+            yield f"{commit}:{path}", line[width:]
+    for path in git("log", *revs, "--name-only", "--format=", "--diff-filter=ACR").split("\n"):
+        if path:
+            yield "FILENAME(new)", path
+    for block in git("log", *revs, "--format=%h%x09%B%x1e").split("\x1e"):
+        sha, _, body = block.strip("\n").partition("\t")
+        for line in body.splitlines():
+            if line.strip() and not CLAUDE_TRAILER.match(line):
+                yield f"{sha}:COMMIT_MSG", line
+    for ref in refs:
+        yield "REF", ref
+
+
+def text_sources(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for i, line in enumerate(f.read().splitlines(), 1):
+            yield f"TEXT:{i}", line
+
+
+def base_lines(commit, terms):
+    """(location, text) for the lines and file names of the commit's tree that contain one of the terms."""
+    git("rev-parse", "--verify", "-q", commit + "^{commit}")
+    for path in git("ls-tree", "-r", "--name-only", commit).split("\n"):
+        if path:
+            yield "FILENAME", path
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as f:
+        f.write("\n".join(terms) + "\n")
+    try:
+        # exit 1 = no line matches
+        out = git("grep", "-I", "-i", "-F", "--full-name", "-z", "-n", "--no-color", "-f", f.name, commit, ok=(0, 1))
+    finally:
+        os.unlink(f.name)
+    for line in out.split("\n"):
+        part = line.split("\0", 2)
+        if len(part) == 3:
+            yield f"{part[0].partition(':')[2]}:{part[1]}", part[2]
+
+
 def make_ja_tokenizer():
     try:
         from janome.tokenizer import Tokenizer
@@ -194,24 +304,42 @@ def make_ja_tokenizer():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--history", action="store_true", help="also scan every commit, file name and commit message")
+    ap.add_argument("--range", metavar="REVS", help="only what these commits publish")
+    ap.add_argument("--ref", action="append", default=[], help="with --range: a published ref name")
+    ap.add_argument("--text", metavar="FILE", help="only this file's text")
+    ap.add_argument("--base", action="append", default=[], metavar="COMMIT", help="hide terms this commit's tree has")
+    ap.add_argument("--names", action="store_true", help="leave out metric and schedule lines")
+    ap.add_argument("--strict", action="store_true", help="exit 2 when a dictionary is missing or git fails")
     ap.add_argument("--known", help="reviewed public terms to hide (default .public-check.known if present)")
     ap.add_argument("--common", type=float, default=3.5, help="wordfreq zipf threshold for 'common English word'")
     ap.add_argument("--words", default="/usr/share/dict/words", help="word list used when wordfreq is missing")
     ap.add_argument("--min", type=int, default=1, help="hide candidates seen fewer times than this")
-    ap.add_argument("--top", type=int, default=300, help="print at most this many candidates")
+    ap.add_argument("--top", type=int, default=300, help="print at most this many candidates (0: all)")
     a = ap.parse_args()
+    if sum(map(bool, (a.history, a.range, a.text))) > 1:
+        ap.error("--history, --range and --text exclude each other")
+    global STRICT
+    STRICT = a.strict
+    for name in ("known", "text"):
+        if getattr(a, name):
+            setattr(a, name, os.path.abspath(getattr(a, name)))
 
     root = git("rev-parse", "--show-toplevel").strip()
-    if not root:
+    if root:
+        os.chdir(root)
+    elif not a.text:
         sys.exit("not inside a git repo")
-    os.chdir(root)
     known_path = a.known or default_known()
     known = load_words(known_path) if known_path else set()
     common, unlisted, note = make_common(a.common, a.words)
     common_ja = make_common_ja()
+    if note and STRICT:
+        raise CannotCheck("wordfreq is not available")
     if note:
         print(f"[note] {note}. Run with: uv run --with janome --with wordfreq python find_candidates.py", file=sys.stderr)
     ja = make_ja_tokenizer()
+    if ja is None and STRICT:
+        raise CannotCheck("janome is not available")
     if ja is None:
         print("[note] janome not available: Japanese uses katakana runs only. "
               "Run with: uv run --with janome --with wordfreq python find_candidates.py", file=sys.stderr)
@@ -231,15 +359,15 @@ def main():
         kind.setdefault(key, k)
         first.setdefault(key, (term, loc))
 
-    for loc, text in sources(a.history):
+    def extract(loc, text, add):
         head = loc.split(":")
         fname = head[1] if len(head) > 1 and re.fullmatch(r"[0-9a-f]{10}", head[0]) else head[0]
         if os.path.basename(fname) in skip or (loc.startswith("FILENAME") and os.path.basename(text) in skip):
-            continue
-        prose = (loc.startswith(("FILENAME", "REF")) or loc.endswith("COMMIT_MSG")
+            return
+        prose = (loc.startswith(("FILENAME", "REF", "TEXT")) or loc.endswith("COMMIT_MSG")
                  or os.path.splitext(fname)[1].lower() in PROSE_EXT)
         # files without an extension are often scripts, where "unlisted" would list every variable
-        plain = prose and (os.path.splitext(fname)[1] != "" or loc.startswith(("FILENAME", "REF"))
+        plain = prose and (os.path.splitext(fname)[1] != "" or loc.startswith(("FILENAME", "REF", "TEXT"))
                            or loc.endswith("COMMIT_MSG"))
         for m in ASSET.finditer(text):
             add(m.group(0).split("/")[-1], "asset", loc)
@@ -250,11 +378,11 @@ def main():
         for m in TICKET.finditer(text):
             if m.group(1) not in TICKET_NOT:
                 add(m.group(0), "ticket-key", loc)
-        for m in KPI.finditer(text):  # one candidate per line, however many KPI words it has
+        for m in KPI.finditer("" if a.names else text):  # one candidate per line, however many KPI words it has
             if KPI_NUM.search(text[max(0, m.start() - 20): m.end() + 30]):
                 add(text.strip()[:70], "metric", loc)
                 break
-        if PLAN.search(text) and DATE.search(text):
+        if not a.names and PLAN.search(text) and DATE.search(text):
             add(text.strip()[:70], "schedule", loc)
         if ja and not text.isascii():
             for chunk in JA_CHUNK.findall(text):
@@ -267,7 +395,8 @@ def main():
             for term in KATAKANA.findall(text):
                 if not common_ja(term):
                     add(term, "ja-katakana", loc)
-        for w in WORD.findall(text):
+        for m in WORD.finditer(text):
+            w = m.group(0)
             if len(w) < 3:
                 continue
             parts = [p for p in re.split(r"[-_]", w) if p]
@@ -290,18 +419,43 @@ def main():
                 sub = [s.lower() for s in re.findall(r"[A-Z]?[a-z0-9]+", w)]
                 if any(not common(s) and len(s) >= 3 for s in sub):
                     add(w, "camel", loc)
-            elif w[0].isupper():
+            elif w[0].isupper() and not is_opening_verb(w, text[:m.start()]):
                 add(w, "capitalized", loc)
+
+    src = range_sources(a.range, a.ref) if a.range else text_sources(a.text) if a.text else sources(a.history)
+    for loc, text in src:
+        extract(loc, text, add)
+
+    for commit in a.base:
+        if not count:
+            break
+        seen = set()
+        # Latin terms: any whole-word use counts, whatever the file. Others: the same term must come out of the line.
+        latin = {k: re.compile(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])") for k in count if k.isascii()}
+        other = [k for k in count if not k.isascii()]
+        for loc, text in base_lines(commit, sorted(count)):
+            low = text.lower()
+            seen.update(k for k, rx in latin.items() if k not in seen and k in low and rx.search(low))
+            if any(k in low for k in other if k not in seen):  # the analysis is slow: only lines that can matter
+                extract(loc, text, lambda term, kind_, loc_: seen.add(term.lower()))
+        for key in seen & set(count):
+            del count[key]
 
     rows = [(c, kind[k], first[k][0], first[k][1]) for k, c in count.items() if c >= a.min]
     rows.sort(key=lambda r: (-r[0], r[2].lower()))
-    print(f"# {len(rows)} candidates ({'tree+history' if a.history else 'tree'}); known hidden: {len(known)}")
+    print(f"# {len(rows)} candidates ({'range' if a.range else 'text' if a.text else 'tree+history' if a.history else 'tree'}); known hidden: {len(known)}")
     print("# count\tkind\tterm\tfirst seen")
-    for c, k, term, loc in rows[: a.top]:
+    for c, k, term, loc in rows[: a.top or None]:
         print(f"{c}\t{k}\t{term}\t{loc[:120]}")
-    if len(rows) > a.top:
+    if a.top and len(rows) > a.top:
         print(f"# ... {len(rows) - a.top} more (raise --top, or add reviewed terms to the known file)")
 
 
 if __name__ == "__main__":
-    main()
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        main()
+    except CannotCheck as e:
+        print(f"[leak-audit] could not check for names: {e}", file=sys.stderr)
+        sys.exit(2)

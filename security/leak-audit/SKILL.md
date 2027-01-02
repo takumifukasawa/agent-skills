@@ -63,6 +63,16 @@ when no dictionary has it. It cannot see a name that is an ordinary word, or a k
 business-metric word (`metric`: CPI, retention, ROAS, 売上, 予算 ...) and lines with a date next to a release /
 deadline word (`schedule`). Output is count / kind / term / first location.
 
+For a push gate, look only at what the push publishes, hide what the reviewed base branch already has, and fail when
+janome or wordfreq is missing. This takes seconds:
+
+```bash
+uv run --no-project --with janome --with wordfreq python ${CLAUDE_SKILL_DIR}/scripts/find_candidates.py \
+  --range "HEAD --not origin/main" --base origin/main --names --strict --top 0
+```
+
+`--text FILE` checks a text about to be posted the same way.
+
 Then triage it — this is the part that needs judgment, and the list is long on the first run (hundreds of terms in
 a mid-size repo, mostly ordinary tech words and the repo's own vocabulary):
 1. Mark the obviously public ones yourself: programming terms, OSS / product names of public tools, the repo's own
